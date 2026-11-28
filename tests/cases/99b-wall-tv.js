@@ -88,6 +88,29 @@ module.exports = {
         ok('Back from the full app returns to the wall', hearthTvBack() === true && wallIsShowing());
         ok('Back on the wall is left to the app', hearthTvBack() === false);
 
+        // v533: a text box lets the arrows out once the cursor is at that end,
+        // and the login screen (and its locked step) is the remote's world.
+        var inp = document.createElement('input'); inp.value = 'abc'; document.body.appendChild(inp);
+        inp.focus(); inp.setSelectionRange(1, 1);
+        ok('mid-text: Left/Right stay in the box', !tvCaretAtEdge(inp, 'left') && !tvCaretAtEdge(inp, 'right'));
+        inp.setSelectionRange(3, 3);
+        ok('cursor at the end: Right leaves', tvCaretAtEdge(inp, 'right') && !tvCaretAtEdge(inp, 'left'));
+        inp.setSelectionRange(0, 0);
+        ok('cursor at the start: Left leaves', tvCaretAtEdge(inp, 'left'));
+        inp.setSelectionRange(0, 3);
+        ok('text selected: arrows stay', !tvCaretAtEdge(inp, 'right'));
+        inp.remove();
+        var lo = document.getElementById('loginOverlay'), loWas = lo.style.display;
+        lo.style.display = 'flex';
+        ok('login screen is the remote scope, even over the wall', tvScope() === lo);
+        var c = tvCandidates(lo);
+        ok('Set beside the address box is reachable', c.indexOf(document.getElementById('loginFbSaveBtn')) !== -1);
+        var acct = document.getElementById('loginStepAccount'), peWas = acct.style.pointerEvents;
+        acct.style.pointerEvents = 'none';
+        ok('locked account step is skipped', tvCandidates(lo).indexOf(document.getElementById('loginUsernameInput')) === -1);
+        acct.style.pointerEvents = peWas;
+        lo.style.display = loWas;
+
         wallSetMode('off');
         ok('off (normal browser) forgets it', localStorage.getItem('hearthWallMode') === null && !wallIsShowing());
         ok('no remote navigation once off', !document.documentElement.classList.contains('tv-nav'));

@@ -1017,7 +1017,7 @@ li.rcp-done.rcp-ing{text-decoration:line-through}
   <div class="home-content">
 
     <!-- Version label (v526: moved from the bottom of Home to a discreet top-right line) -->
-    <div style="text-align:right;margin:-4px 0 2px;font-size:10px;color:#C8BEA8;font-weight:600;letter-spacing:.4px" id="appVersionLabel">v532 · 28/11/2026</div>
+    <div style="text-align:right;margin:-4px 0 2px;font-size:10px;color:#C8BEA8;font-weight:600;letter-spacing:.4px" id="appVersionLabel">v533 · 28/11/2026</div>
 
     <!-- Greeting -->
     <div class="home-greeting">
@@ -22734,8 +22734,8 @@ function wallToggle(lt, idStr) {
 // wall is up, or anywhere in the Hearth TV app, the arrows move the focus to
 // the nearest control in that direction, and OK on a control that is not a
 // real button clicks it. Phones, and the phone layout, never see this
-// (tvNavOn). Up/Down still leave a text box; Left/Right stay inside it to
-// move the cursor. It is a best effort in the full app: rows built as plain
+// (tvNavOn). Up/Down still leave a text box; Left/Right move the cursor
+// and leave it once the cursor is at that end (v533). It is a best effort in the full app: rows built as plain
 // <div>s with a delegated handler are not reachable by remote.
 var TV_FOCUSABLE = "button:not([disabled]),a[href],input:not([type=hidden]):not([disabled]),select,textarea,summary,[onclick],[role=button],[tabindex]:not([tabindex='-1'])";
 function tvNavOn() { return hearthIsTvApp() || (wallIsTv() && _wallShowing); }
@@ -22745,11 +22745,24 @@ function tvVisible(el) {
   var r = el.getBoundingClientRect();
   if (r.width < 2 || r.height < 2) return false;
   var cs = getComputedStyle(el);
-  return cs.visibility !== "hidden" && cs.opacity !== "0";
+  // pointer-events:none = switched off (e.g. the login's locked account step, v533)
+  return cs.visibility !== "hidden" && cs.opacity !== "0" && cs.pointerEvents !== "none";
 }
 // Where the focus may go: the wall, else the top open sheet, else the page.
+// v533: the login screen and the sheets/dialogs that are shown with
+// style.display (not the .open class) count too — the login sits over
+// everything, so it is checked first, before the wall.
+var TV_SHEET_IDS = ["itemSheet", "importSheet", "recipeImportSheet", "setSheet"];
 function tvScope() {
+  var lo = document.getElementById("loginOverlay");
+  if (lo && getComputedStyle(lo).display !== "none") return lo;
   if (_wallShowing) return document.getElementById("wallScreen");
+  var dyn = document.querySelectorAll('body > div[role="dialog"], body > div[role="alertdialog"]');
+  for (var d = dyn.length - 1; d >= 0; d--) if (getComputedStyle(dyn[d]).display !== "none") return dyn[d];
+  for (var k = 0; k < TV_SHEET_IDS.length; k++) {
+    var sh = document.getElementById(TV_SHEET_IDS[k]);
+    if (sh && sh.style.display === "block") return sh;
+  }
   var open = document.querySelectorAll(".overlay.open, .open[role=dialog]"), top = null;
   for (var i = 0; i < open.length; i++) if (tvVisible(open[i])) top = open[i];
   return top || document.body;
@@ -22822,7 +22835,10 @@ function tvKeydown(e) {
   var typing = tag === "TEXTAREA" || (tag === "INPUT" && !/^(checkbox|radio|button|submit|range|color|file)$/.test(a.type));
   var dir = TV_DIRS[e.key];
   if (dir) {
-    if (typing && (dir === "left" || dir === "right")) return;
+    // In a text box Left/Right move the cursor — until it reaches that end
+    // of the text, then they leave the box like any other arrow (v533: the
+    // login's Set button sits to the right of its box and was unreachable).
+    if (typing && (dir === "left" || dir === "right") && !tvCaretAtEdge(a, dir)) return;
     if (tvMove(dir)) e.preventDefault();
     return;
   }
@@ -22830,6 +22846,15 @@ function tvKeydown(e) {
     e.preventDefault();
     a.click();
   }
+}
+// True when the text cursor sits at the end Left/Right is heading for (no
+// selection). An input type that has no cursor position reads as at the edge.
+function tvCaretAtEdge(el, dir) {
+  var st, en;
+  try { st = el.selectionStart; en = el.selectionEnd; } catch (e) { return true; }
+  if (st == null) return true;
+  if (st !== en) return false;
+  return dir === "left" ? st === 0 : en === String(el.value || "").length;
 }
 // The TV app's Back button asks this first (tv-app MainActivity): true means
 // Hearth used it. Like a phone's back button, it closes the popup on top
