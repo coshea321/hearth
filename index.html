@@ -1017,7 +1017,7 @@ li.rcp-done.rcp-ing{text-decoration:line-through}
   <div class="home-content">
 
     <!-- Version label (v526: moved from the bottom of Home to a discreet top-right line) -->
-    <div style="text-align:right;margin:-4px 0 2px;font-size:10px;color:#C8BEA8;font-weight:600;letter-spacing:.4px" id="appVersionLabel">v533 · 28/11/2026</div>
+    <div style="text-align:right;margin:-4px 0 2px;font-size:10px;color:#C8BEA8;font-weight:600;letter-spacing:.4px" id="appVersionLabel">v534 · 28/11/2026</div>
 
     <!-- Greeting -->
     <div class="home-greeting">
@@ -17546,6 +17546,10 @@ function updateLastBackupInfo(){
   if(el) el.textContent="Last backup: "+fmtBackupTime(storeGet("fl4_last_backup")||0);
 }
 function maybeShowBackupNudge(){
+  // v534: never in the Hearth TV app. Its WebView can't save the backup file,
+  // the TV wall has no way to reach the pop-up's buttons by remote, and the
+  // phones (plus the daily cloud backup) already cover backups.
+  if (typeof hearthIsTvApp === "function" && hearthIsTvApp()) return;
   try {
     var DAY = 24*3600*1000;
     var GAP = 30*DAY;             // suggest a file export if none in 30 days
