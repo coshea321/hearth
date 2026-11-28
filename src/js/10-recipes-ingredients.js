@@ -603,6 +603,24 @@ function groceryAmtLabel(ing, m, sp) {
   return "";
 }
 
+// The amount on one line of a pasted Grocery list (v531), word for word as
+// pasted: "Flour - 0.05 kg" gives "0.05 kg", "Basil - 2 small handful + ½ cup"
+// gives that whole clause. Deliberately NOT groceryAmtLabel: that formats
+// for scaling and rounds (0.05 kg became "0" and vanished, Codex #308).
+// `sp` is splitGroceryName(line, false); "" when the line carried no amount.
+function importLineAmount(line, sp) {
+  if (!sp) return "";
+  var body = String(line || "").replace(/\([^)]*\)/g, " ").replace(/[()]/g, " ").replace(/\s{2,}/g, " ").trim();
+  var dm = body.match(/^(.+?)\s+[-–—]\s+(.+)$/);
+  if (dm && (sp.amount != null || sp.qty)) return dm[2].trim();
+  if (sp.amount != null) {
+    var lm = body.match(new RegExp("^(" + GROCERY_NUM_SRC + ")\\s*([a-zA-Z]+)"));
+    if (lm && sp.unit) return lm[0].trim();
+    return String(sp.amount);
+  }
+  return sp.qty || "";
+}
+
 // Push a Recipes-section recipe onto the Grocery list.
 // Tag = recipe name, so the batch clears/reverts as a group exactly like the
 // grocery CSV import. Also saves a reusable saved-recipe chip in fl4_recipes at

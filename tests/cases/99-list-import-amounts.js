@@ -4,8 +4,9 @@
 // the item's Amount chip instead of throwing it away. Drives the real import
 // button. Pins: "Name - amount" and "Name: amount" both split; a measure the
 // splitter can't scale still lands verbatim; an amount Cathal typed on an
-// existing item is never overwritten; Clear all empties an amount the import
-// filled; the task lists are untouched.
+// existing item is never overwritten, even one edited after an earlier paste;
+// amounts land word for word (no recipe rounding); Clear all empties an
+// amount the import filled; the task lists are untouched.
 
 module.exports = {
   name: '99-list-import-amounts',
@@ -47,6 +48,17 @@ module.exports = {
       // Re-paste with a new amount refreshes an import-owned chip.
       doImport('Celery - 3 stalks', 'Vitalflow');
       ok('re-paste refreshes an amount the import put there', got('Celery').amount === '3 stalks', 'got: ' + got('Celery').amount);
+
+      // Codex #308: a hand edit after an import is never overwritten by a re-paste.
+      got('Celery').amount = '2 bags';
+      doImport('Celery - 9 stalks', 'Vitalflow');
+      ok('re-paste keeps an amount edited by hand', got('Celery').amount === '2 bags', 'got: ' + got('Celery').amount);
+
+      // Codex #308: amounts land word for word, no recipe rounding.
+      doImport('Flour - 0.05 kg\\nBasil - 2 small handful + ½ cup\\n200g mushrooms', 'Vitalflow');
+      ok('small decimal kept, not rounded away', got('Flour') && got('Flour').amount === '0.05 kg', 'got: ' + JSON.stringify(got('Flour')));
+      ok('unicode fraction kept as pasted', got('Basil') && got('Basil').amount === '2 small handful + ½ cup', 'got: ' + JSON.stringify(got('Basil')));
+      ok('glued number+unit kept', got('Mushrooms') && got('Mushrooms').amount === '200g', 'got: ' + JSON.stringify(got('Mushrooms')));
 
       // Clear all, keep items: Walnuts goes back to its own amount.
       var wPrevAmt = got('Walnuts')._recipePrev && got('Walnuts')._recipePrev.amount;

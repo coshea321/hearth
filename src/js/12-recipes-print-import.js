@@ -1409,7 +1409,7 @@ function renderList() {
             // Keep: just drop the recipe markers, leave as a normal active item.
             // The amount note stays — the item is still to be bought, and the
             // amount is the only place that detail survives (v363).
-            it.recipe = null; it.updated = Date.now(); delete it._recipePrev; delete it._recipeAdded; delete it._recipeNote;
+            it.recipe = null; it.updated = Date.now(); delete it._recipePrev; delete it._recipeAdded; delete it._recipeNote; delete it._importAmt;
             kept.push(it); return;
           }
           // Pre-existed → restore prior state, drop the tag
@@ -1426,7 +1426,7 @@ function renderList() {
           }
           else { it.recipe = null; if (it.notes) it.notes = stripRecipeNote(it.notes, tag, it._recipeNote); }
           it.updated = Date.now();
-          delete it._recipePrev; delete it._recipeAdded; delete it._recipeNote;
+          delete it._recipePrev; delete it._recipeAdded; delete it._recipeNote; delete it._importAmt;
           kept.push(it);
         });
         listData[currentList].items = kept;

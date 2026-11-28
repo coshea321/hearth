@@ -543,13 +543,14 @@ window.addEventListener("DOMContentLoaded", function() {
     lines.forEach(function(name) {
       // Grocery gets the full splitter too, so a pasted "Garlic - 2 cloves"
       // tidies the same way a recipe's does, and (v531) the amount it splits
-      // off lands in the item's Amount chip, as typed (no servings to scale).
+      // off lands in the item's Amount chip, word for word as pasted
+      // (importLineAmount; no scaling or rounding).
       // "Celery: 6 stalks" (a colon then a number, as older VitalFlow copies
       // wrote it) is read as "Celery - 6 stalks"; a colon followed by words
       // is left alone.
       if (isGro) name = name.replace(/^(.+?)\s*:\s+(?=(?:\d|[¼½¾⅓⅔⅛⅜⅝⅞]))/, "$1 - ");
       var sp = isGro ? splitGroceryName(name, false) : null;
-      var amt = isGro ? groceryAmtLabel({ name: name }, 1, sp) : "";
+      var amt = isGro ? importLineAmount(name, sp) : "";
       var clean = isGro ? sp.name : cleanGroceryName(name, true);
       if (!clean) clean = name;
       if (tag) recipeLines.push(clean);
@@ -570,9 +571,13 @@ window.addEventListener("DOMContentLoaded", function() {
         // a different recipe's chip (v364).
         if (tag && existing._recipeNote) setRecipeNote(existing, tag, "");
         // The pasted amount fills the Amount field only when it is empty, or
-        // when an earlier recipe/import put it there (empty in the snapshot,
-        // the addRecipeToGroceries rule): an amount Cathal typed always wins.
-        if (amt && (!existing.amount || existing._recipePrev.amount === "")) existing.amount = amt;
+        // still holds exactly what an earlier paste put there (_importAmt).
+        // An amount Cathal typed or edited always wins. NOT the snapshot's
+        // empty amount: that stays "" after a hand edit in the item sheet, so
+        // it can't tell an imported amount from one typed over it (Codex #308).
+        if (amt && (!existing.amount || (existing._importAmt && existing.amount === existing._importAmt))) {
+          existing.amount = amt; existing._importAmt = amt;
+        }
         existing.updated = Date.now();
         if (tag) existing.catId = detectCat(clean); // recipe's category wins
         // v406: reviving a done item off a pasted list is a re-add, same as the
@@ -583,12 +588,7 @@ window.addEventListener("DOMContentLoaded", function() {
         var catId = detectCat(clean);
         var rec = { id: Date.now() + Math.floor(Math.random()*10000), name: clean, catId: catId, done: false, addedBy: hearthUser, updated: Date.now(), added: Date.now() };
         if (tag) { rec.recipe = tag; rec._recipeAdded = true; }
-        if (amt) {
-          rec.amount = amt;
-          // Snapshot amount:"" so a later paste knows the field is import-owned
-          // and refreshes it (same as addRecipeToGroceries' new items).
-          if (tag) rec._recipePrev = { done: false, catId: catId, recipe: null, notes: "", amount: "" };
-        }
+        if (amt) { rec.amount = amt; rec._importAmt = amt; }
         items.unshift(rec);
         if (key) byName[key] = rec;
         addToHist(clean, catId);
