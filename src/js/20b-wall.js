@@ -307,12 +307,27 @@ function tvScope() {
   for (var i = 0; i < open.length; i++) if (tvVisible(open[i])) top = open[i];
   return top || document.body;
 }
+// v535 safety net: the bottom bars (update / backup / meal plan) sit outside
+// every scope, over the wall. The TV app no longer shows them, but if one is
+// ever visible the remote can still reach its buttons.
+var TV_BAR_IDS = ["updateBanner", "backupNudge", "mealPlanBanner"];
+function tvBarButtons() {
+  var out = [];
+  TV_BAR_IDS.forEach(function(id){
+    var b = document.getElementById(id);
+    if (b && b.style.display !== "none" && tvVisible(b))
+      Array.prototype.forEach.call(b.querySelectorAll("button"), function(x){ if (tvVisible(x)) out.push(x); });
+  });
+  return out;
+}
 function tvCandidates(scope) {
-  return Array.prototype.filter.call(scope.querySelectorAll(TV_FOCUSABLE), function(el){
+  var lo = document.getElementById("loginOverlay");
+  var bars = (lo && scope === lo) ? [] : tvBarButtons();
+  return bars.concat(Array.prototype.filter.call(scope.querySelectorAll(TV_FOCUSABLE), function(el){
     // A styled checkbox hides its input: aim at the visible label instead.
     if (el.tagName === "INPUT" && (el.type === "checkbox" || el.type === "radio") && !tvVisible(el)) return false;
     return tvVisible(el);
-  }).concat(Array.prototype.filter.call(scope.querySelectorAll("label.toggle-switch"), tvVisible));
+  }).concat(Array.prototype.filter.call(scope.querySelectorAll("label.toggle-switch"), tvVisible)));
 }
 function tvFocusFirst(scope) {
   if (!scope) return;
@@ -355,7 +370,7 @@ function tvMove(dir) {
   var scope = tvScope(), cur = document.activeElement;
   var c = tvCandidates(scope);
   if (!c.length) return false;
-  if (!cur || cur === document.body || !scope.contains(cur) || c.indexOf(cur) === -1) {
+  if (!cur || cur === document.body || c.indexOf(cur) === -1) {
     tvFocusFirst(scope);
     return true;
   }

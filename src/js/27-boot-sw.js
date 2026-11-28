@@ -42,8 +42,11 @@ window.__hearthBootGateArmed = true;
 hideBootSplash();
 
 function showUpdateBanner(version) {
+  // v535: the Hearth TV app never shows the bar (it covered the TV wall). The
+  // update still applies itself: autoUpdateArm reloads once the TV has sat
+  // idle on Home (the wall) for AUTO_UPDATE_IDLE_MS (v524).
   var banner = document.getElementById("updateBanner");
-  if (banner) banner.style.display = "flex";
+  if (banner && !(typeof hearthIsTvApp === "function" && hearthIsTvApp())) banner.style.display = "flex";
   autoUpdateArm(version);
 }
 
