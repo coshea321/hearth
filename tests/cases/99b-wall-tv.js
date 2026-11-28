@@ -1,0 +1,108 @@
+'use strict';
+
+// v532: the TV layout of the wall screen (20b-wall.js). Pins: the three
+// stored modes and that the v528 phone value is unchanged; the TV layout
+// adds the weather and a read-only watchlist (watched titles left out,
+// "watching" first) and the phone layout hides both; the remote's geometry
+// (Up/Down stay in their column, Left/Right cross); arrow keys move the
+// focus only in TV mode; the TV app's Back returns to the wall; and turning
+// it off inside the TV app is remembered as "0" so it does not come back.
+
+module.exports = {
+  name: '99b-wall-tv',
+  async run(page) {
+    const res = await page.evaluate(`(function(){
+      var pass = [], fail = [];
+      function ok(name, cond, detail){ if (cond) pass.push(name); else fail.push({name:name, detail:detail || 'assertion failed'}); }
+      var el = document.getElementById('wallScreen');
+      var savedWatch = storeGet('fl4_watchlist'), savedWx = localStorage.getItem('hearthWeather');
+      var savedSection = currentSection, added = null, added2 = null;
+      try {
+        ok('off by default', wallMode() === 'off');
+        localStorage.setItem('hearthWeather', JSON.stringify({ temp: 9.4, code: 61, high: 11, low: 5, pop: 70, wind: 22, loc: 'Testtown', at: Date.now() }));
+        storeSet('fl4_watchlist', [
+          { id: 991, title: 'Old <b>film</b>', kind: 'film', added: 3 },
+          { id: 992, title: 'Seen it', kind: 'film', watched: true, added: 5 },
+          { id: 993, title: 'Now showing', kind: 'tv', season: 2, watching: true, added: 1 }
+        ]);
+        var g = loadListData('grocery');
+        added = { id: 990000101, name: 'TV test bread', catId: 'other', done: false, updated: Date.now() - 3600000 };
+        added2 = { id: 990000102, name: 'TV test milk', catId: 'other', done: false, updated: Date.now() - 3600000 };
+        g.items.push(added, added2);
+
+        wallSetMode('phone');
+        ok('phone mode stores the v528 value', localStorage.getItem('hearthWallMode') === '1');
+        ok('phone layout: no TV class', wallIsShowing() && !el.classList.contains('wall-tv'));
+        ok('phone layout hides weather + watchlist',
+          getComputedStyle(document.getElementById('wallWeather')).display === 'none' &&
+          getComputedStyle(document.getElementById('wallWatch')).display === 'none');
+        ok('phone layout: no remote navigation', !document.documentElement.classList.contains('tv-nav'));
+
+        wallSetMode('tv');
+        ok('tv mode stored', localStorage.getItem('hearthWallMode') === 'tv' && wallIsTv());
+        ok('tv layout shown', wallIsShowing() && el.classList.contains('wall-tv') && el.style.display === 'grid');
+        ok('remote navigation on', document.documentElement.classList.contains('tv-nav'));
+        var wx = document.getElementById('wallWeather');
+        ok('weather painted from the cache', /9\\u00B0/.test(wx.textContent) && /Testtown/.test(wx.textContent), wx.textContent);
+        var rows = document.querySelectorAll('#wallWatch .wall-watch');
+        ok('watched title left out', rows.length === 2, String(rows.length));
+        ok('watching first, with its season', rows[0] && /Now showing/.test(rows[0].textContent) && /S2/.test(rows[0].textContent) && /Watching/.test(rows[0].textContent), rows[0] && rows[0].textContent);
+        ok('title escaped', document.querySelector('#wallWatch .wall-name b') === null && /&lt;b&gt;film/.test(document.getElementById('wallWatch').innerHTML), document.getElementById('wallWatch').innerHTML);
+        ok('watchlist is read-only (no buttons)', document.querySelectorAll('#wallWatch button').length === 0);
+        ok('still two list cards', el.querySelectorAll('.wall-card').length === 2);
+        ok('something focused for the remote', el.contains(document.activeElement) && document.activeElement !== el);
+
+        // Geometry: two columns of two.
+        function R(l, t){ return { left: l, top: t, right: l + 100, bottom: t + 40, width: 100, height: 40 }; }
+        var from = R(0, 0), rects = [R(0, 50), R(200, 0), R(200, 300)];
+        ok('down stays in the column', tvPickIndex(from, rects, 'down') === 0);
+        ok('right takes the same row', tvPickIndex(from, rects, 'right') === 1);
+        ok('down at the bottom of a column stays put', tvPickIndex(R(0, 50), [R(200, 300)], 'down') === -1);
+        ok('right with nothing level takes the nearest', tvPickIndex(R(0, 50), [R(200, 300)], 'right') === 0);
+        ok('nothing to the left', tvPickIndex(from, rects, 'left') === -1);
+
+        // A real arrow key moves the focus between wall items.
+        var first = el.querySelector(".wall-item[data-id='990000101']");
+        first.focus();
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+        ok('arrow key moves the focus', document.activeElement !== first && el.contains(document.activeElement), document.activeElement && document.activeElement.outerHTML);
+
+        // Ticking from the remote keeps the focus on the ticked item.
+        var b = el.querySelector(".wall-item[data-id='990000101']");
+        b.focus(); b.click();
+        ok('tick works in TV mode', added.done === true);
+        ok('focus stays on the ticked item', document.activeElement && document.activeElement.dataset.id === '990000101');
+        el.querySelector(".wall-item[data-id='990000101']").click();
+        ok('second tick undoes it', added.done === false);
+
+        // Codex on #309: the 15-second redraw must not lose the remote's place.
+        el.querySelector(".wall-item[data-id='990000102']").focus();
+        wallRender();
+        ok('focus survives the periodic redraw', document.activeElement && document.activeElement.dataset.id === '990000102', document.activeElement && document.activeElement.outerHTML);
+
+        document.getElementById('wallExit').click();
+        // Codex on #309: Back closes an open popup first, and only then returns to the wall.
+        var so = document.getElementById('settingsOverlay');
+        so.classList.add('open');
+        ok('Back closes an open popup first', hearthTvBack() === true && !so.classList.contains('open') && !wallIsShowing());
+        ok('Back from the full app returns to the wall', hearthTvBack() === true && wallIsShowing());
+        ok('Back on the wall is left to the app', hearthTvBack() === false);
+
+        wallSetMode('off');
+        ok('off (normal browser) forgets it', localStorage.getItem('hearthWallMode') === null && !wallIsShowing());
+        ok('no remote navigation once off', !document.documentElement.classList.contains('tv-nav'));
+        ok('Back with the wall off is left to the app', hearthTvBack() === false);
+      } finally {
+        try { localStorage.removeItem('hearthWallMode'); } catch (e) {}
+        if (wallIsShowing()) wallHide();
+        storeSet('fl4_watchlist', savedWatch || []);
+        if (savedWx === null) localStorage.removeItem('hearthWeather'); else localStorage.setItem('hearthWeather', savedWx);
+        [added, added2].forEach(function(a){ if (a) { var gi = loadListData('grocery').items, k = gi.indexOf(a); if (k !== -1) gi.splice(k, 1); } });
+        storeSet(LIST_CONFIG.grocery.key, loadListData('grocery'));
+        switchSection(savedSection || 'home');
+      }
+      return { pass: pass, fail: fail };
+    })()`);
+    return res;
+  }
+};

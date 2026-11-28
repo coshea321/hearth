@@ -1,0 +1,66 @@
+# Builds the Hearth TV app (tv-app/, a small Android wrapper for Fire TV).
+#
+# On a PR that touches tv-app/ it only builds, to prove the app still
+# compiles (the APK is attached to the run as an artifact).
+# On main (or when run by hand from the Actions tab) it also publishes the
+# APK to the fixed GitHub release "hearth-tv", so the download link in
+# tv-app/README.md never changes:
+#   https://github.com/coshea321/hearth/releases/download/hearth-tv/hearth-tv.apk
+# The app holds only the Hearth web address (already public) — no data, no
+# keys — and Hearth itself still sits behind the Cloudflare Access login.
+name: Hearth TV app
+
+on:
+  pull_request:
+    branches: [main]
+    paths: ['tv-app/**', '.github/workflows/hearth-tv-app.yml']
+  push:
+    branches: [main]
+    paths: ['tv-app/**', '.github/workflows/hearth-tv-app.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Hearth TV app
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # only used by the publish step, which never runs on a PR
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+
+      - name: Build the APK
+        working-directory: tv-app
+        run: gradle --no-daemon assembleRelease
+
+      - name: Name it
+        run: cp tv-app/app/build/outputs/apk/release/app-release.apk hearth-tv.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hearth-tv-apk
+          path: hearth-tv.apk
+
+      - name: Publish the download link
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view hearth-tv >/dev/null 2>&1; then
+            gh release upload hearth-tv hearth-tv.apk --clobber
+          else
+            gh release create hearth-tv hearth-tv.apk --latest=false \
+              --title "Hearth TV app" \
+              --notes "The Fire TV app for Hearth. Install instructions: tv-app/README.md."
+          fi
