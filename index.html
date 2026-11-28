@@ -22613,6 +22613,11 @@ function wallListItems(lt, now) {
 function wallRenderLists() {
   var box = document.getElementById("wallLists");
   if (!box) return;
+  // The redraw replaces every button. On a remote the focused one is the
+  // only "cursor", so remember it and put the focus back afterwards — on
+  // the 15-second tick too, not only after a tick (Codex on #309).
+  var fa = document.activeElement, hadFocus = !!(fa && box.contains(fa) && fa.classList.contains("wall-item"));
+  var fLt = hadFocus ? fa.dataset.lt : "", fId = hadFocus ? fa.dataset.id : "";
   var now = Date.now(), html = "";
   WALL_LISTS.forEach(function(lt){
     var items = wallListItems(lt, now);
@@ -22637,6 +22642,12 @@ function wallRenderLists() {
     html += "</div>";
   });
   box.innerHTML = html;
+  if (hadFocus) {
+    var again = null, all = box.querySelectorAll(".wall-item");
+    for (var j = 0; j < all.length; j++) if (all[j].dataset.lt === fLt && all[j].dataset.id === fId) { again = all[j]; break; }
+    if (again && !again.disabled) again.focus({ preventScroll: true });
+    else if (wallIsTv()) tvFocusFirst(document.getElementById("wallScreen"));
+  }
 }
 
 // TV only: the Home weather card's numbers, from the same device-local cache
@@ -22715,14 +22726,7 @@ function wallToggle(lt, idStr) {
   // toggleItem redrew the hidden Lists view for `lt`; redraw the user's own
   // list so it is right if they open Lists without switching section.
   try { if (prev !== "notes") renderList(); } catch (e) {}
-  wallRenderLists();
-  // The redraw replaced the focused button: on a remote, keep the focus on
-  // the item just ticked so OK again undoes it.
-  if (wallIsTv()) {
-    var again = document.querySelector("#wallLists .wall-item[data-lt='" + lt + "'][data-id='" + idStr.replace(/'/g, "") + "']");
-    if (again && !again.disabled) again.focus({ preventScroll: true });
-    else tvFocusFirst(document.getElementById("wallScreen"));
-  }
+  wallRenderLists(); // keeps the focus on the ticked item, so OK again undoes it
 }
 
 // ── Remote-control navigation (v532) ─────────────────────────────────────
@@ -22828,10 +22832,17 @@ function tvKeydown(e) {
   }
 }
 // The TV app's Back button asks this first (tv-app MainActivity): true means
-// Hearth used it. Back from the full app returns to the TV wall; from the
-// wall the app goes to the background.
+// Hearth used it. Like a phone's back button, it closes the popup on top
+// first, one per press (closeTopOverlay, the same code the PWA's back uses —
+// Codex on #309: showing the wall under an open Settings left it on top and
+// out of the remote's reach). With nothing open it returns to the TV wall;
+// from the wall the app goes to the background. An open editor is left
+// alone (Back does nothing) so unsaved typing is never hidden.
 function hearthTvBack() {
-  if (_wallShowing || !wallEnabled()) return false;
+  if (_wallShowing) return false;
+  try { if (closeTopOverlay()) return true; } catch (e) {}
+  if (!wallEnabled()) return false;
+  if (wallIdleBlocker(Date.now() + WALL_IDLE_MS) === "editor open") return true;
   wallShow();
   return true;
 }

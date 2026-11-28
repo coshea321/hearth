@@ -75,7 +75,16 @@ module.exports = {
         el.querySelector(".wall-item[data-id='990000101']").click();
         ok('second tick undoes it', added.done === false);
 
+        // Codex on #309: the 15-second redraw must not lose the remote's place.
+        el.querySelector(".wall-item[data-id='990000102']").focus();
+        wallRender();
+        ok('focus survives the periodic redraw', document.activeElement && document.activeElement.dataset.id === '990000102', document.activeElement && document.activeElement.outerHTML);
+
         document.getElementById('wallExit').click();
+        // Codex on #309: Back closes an open popup first, and only then returns to the wall.
+        var so = document.getElementById('settingsOverlay');
+        so.classList.add('open');
+        ok('Back closes an open popup first', hearthTvBack() === true && !so.classList.contains('open') && !wallIsShowing());
         ok('Back from the full app returns to the wall', hearthTvBack() === true && wallIsShowing());
         ok('Back on the wall is left to the app', hearthTvBack() === false);
 
