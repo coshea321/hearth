@@ -127,6 +127,29 @@ module.exports = {
         nudge.style.display = nWas;
         storeSet('fl4_last_backup', lb || 0); storeSet('fl4_backup_snooze', sn || 0);
 
+        // v535: no update bar or meal-plan bar in the TV app; and if a bar is
+        // ever showing over the wall, the remote can reach its buttons.
+        var ub = document.getElementById('updateBanner'), mb = document.getElementById('mealPlanBanner');
+        var ubWas = ub.style.display, mbWas = mb.style.display, mp = storeGet('fl4_mealplan_prompted');
+        var armed = autoUpdateArm; var armedWith = null; autoUpdateArm = function(v){ armedWith = v; };
+        Object.defineProperty(navigator, 'userAgent', { get: function(){ return 'Test HearthTV/1'; }, configurable: true });
+        try {
+          ub.style.display = 'none'; showUpdateBanner('v999');
+          ok('TV app: no update bar', ub.style.display === 'none');
+          ok('TV app: the update still applies itself (auto-update armed)', armedWith === 'v999');
+          storeSet('fl4_mealplan_prompted', ''); mb.style.display = 'none'; maybeShowMealPlanBanner();
+          ok('TV app: no meal-plan bar', mb.style.display === 'none');
+        } finally { delete navigator.userAgent; autoUpdateArm = armed; }
+        storeSet('fl4_mealplan_prompted', ''); mb.style.display = 'none'; maybeShowMealPlanBanner();
+        ok('normal browser: meal-plan bar still shows', mb.style.display === 'flex');
+        mb.style.display = 'none';
+        wallSetMode('tv');
+        ub.style.display = 'flex';
+        var bx = ub.querySelector('button');
+        ok('a bar over the TV wall is reachable by remote', tvCandidates(tvScope()).indexOf(bx) !== -1);
+        ub.style.display = ubWas; mb.style.display = mbWas;
+        storeSet('fl4_mealplan_prompted', mp || '');
+
         wallSetMode('off');
         ok('off (normal browser) forgets it', localStorage.getItem('hearthWallMode') === null && !wallIsShowing());
         ok('no remote navigation once off', !document.documentElement.classList.contains('tv-nav'));

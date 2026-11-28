@@ -440,6 +440,9 @@ function mealPlanCurrentWeekKey(d) {
 function dismissMealPlanBanner(){ var b=document.getElementById("mealPlanBanner"); if(b) b.style.display="none"; }
 function markMealPlanPrompted(){ storeSet("fl4_mealplan_prompted", mealPlanCurrentWeekKey()); }
 function maybeShowMealPlanBanner(){
+  // v535: not in the Hearth TV app — dinners are planned on a phone, and the
+  // bar sat over the TV wall (same reason as the backup nudge, v534).
+  if (typeof hearthIsTvApp === "function" && hearthIsTvApp()) return;
   try {
     var wk = mealPlanCurrentWeekKey();
     if ((storeGet("fl4_mealplan_prompted") || "") === wk) return; // already prompted/acted this week

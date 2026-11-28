@@ -1017,7 +1017,7 @@ li.rcp-done.rcp-ing{text-decoration:line-through}
   <div class="home-content">
 
     <!-- Version label (v526: moved from the bottom of Home to a discreet top-right line) -->
-    <div style="text-align:right;margin:-4px 0 2px;font-size:10px;color:#C8BEA8;font-weight:600;letter-spacing:.4px" id="appVersionLabel">v534 · 28/11/2026</div>
+    <div style="text-align:right;margin:-4px 0 2px;font-size:10px;color:#C8BEA8;font-weight:600;letter-spacing:.4px" id="appVersionLabel">v535 · 28/11/2026</div>
 
     <!-- Greeting -->
     <div class="home-greeting">
@@ -17594,6 +17594,9 @@ function mealPlanCurrentWeekKey(d) {
 function dismissMealPlanBanner(){ var b=document.getElementById("mealPlanBanner"); if(b) b.style.display="none"; }
 function markMealPlanPrompted(){ storeSet("fl4_mealplan_prompted", mealPlanCurrentWeekKey()); }
 function maybeShowMealPlanBanner(){
+  // v535: not in the Hearth TV app — dinners are planned on a phone, and the
+  // bar sat over the TV wall (same reason as the backup nudge, v534).
+  if (typeof hearthIsTvApp === "function" && hearthIsTvApp()) return;
   try {
     var wk = mealPlanCurrentWeekKey();
     if ((storeGet("fl4_mealplan_prompted") || "") === wk) return; // already prompted/acted this week
@@ -22771,12 +22774,27 @@ function tvScope() {
   for (var i = 0; i < open.length; i++) if (tvVisible(open[i])) top = open[i];
   return top || document.body;
 }
+// v535 safety net: the bottom bars (update / backup / meal plan) sit outside
+// every scope, over the wall. The TV app no longer shows them, but if one is
+// ever visible the remote can still reach its buttons.
+var TV_BAR_IDS = ["updateBanner", "backupNudge", "mealPlanBanner"];
+function tvBarButtons() {
+  var out = [];
+  TV_BAR_IDS.forEach(function(id){
+    var b = document.getElementById(id);
+    if (b && b.style.display !== "none" && tvVisible(b))
+      Array.prototype.forEach.call(b.querySelectorAll("button"), function(x){ if (tvVisible(x)) out.push(x); });
+  });
+  return out;
+}
 function tvCandidates(scope) {
-  return Array.prototype.filter.call(scope.querySelectorAll(TV_FOCUSABLE), function(el){
+  var lo = document.getElementById("loginOverlay");
+  var bars = (lo && scope === lo) ? [] : tvBarButtons();
+  return bars.concat(Array.prototype.filter.call(scope.querySelectorAll(TV_FOCUSABLE), function(el){
     // A styled checkbox hides its input: aim at the visible label instead.
     if (el.tagName === "INPUT" && (el.type === "checkbox" || el.type === "radio") && !tvVisible(el)) return false;
     return tvVisible(el);
-  }).concat(Array.prototype.filter.call(scope.querySelectorAll("label.toggle-switch"), tvVisible));
+  }).concat(Array.prototype.filter.call(scope.querySelectorAll("label.toggle-switch"), tvVisible)));
 }
 function tvFocusFirst(scope) {
   if (!scope) return;
@@ -22819,7 +22837,7 @@ function tvMove(dir) {
   var scope = tvScope(), cur = document.activeElement;
   var c = tvCandidates(scope);
   if (!c.length) return false;
-  if (!cur || cur === document.body || !scope.contains(cur) || c.indexOf(cur) === -1) {
+  if (!cur || cur === document.body || c.indexOf(cur) === -1) {
     tvFocusFirst(scope);
     return true;
   }
@@ -28296,8 +28314,11 @@ window.__hearthBootGateArmed = true;
 hideBootSplash();
 
 function showUpdateBanner(version) {
+  // v535: the Hearth TV app never shows the bar (it covered the TV wall). The
+  // update still applies itself: autoUpdateArm reloads once the TV has sat
+  // idle on Home (the wall) for AUTO_UPDATE_IDLE_MS (v524).
   var banner = document.getElementById("updateBanner");
-  if (banner) banner.style.display = "flex";
+  if (banner && !(typeof hearthIsTvApp === "function" && hearthIsTvApp())) banner.style.display = "flex";
   autoUpdateArm(version);
 }
 
