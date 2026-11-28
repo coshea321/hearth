@@ -392,6 +392,10 @@ function updateLastBackupInfo(){
   if(el) el.textContent="Last backup: "+fmtBackupTime(storeGet("fl4_last_backup")||0);
 }
 function maybeShowBackupNudge(){
+  // v534: never in the Hearth TV app. Its WebView can't save the backup file,
+  // the TV wall has no way to reach the pop-up's buttons by remote, and the
+  // phones (plus the daily cloud backup) already cover backups.
+  if (typeof hearthIsTvApp === "function" && hearthIsTvApp()) return;
   try {
     var DAY = 24*3600*1000;
     var GAP = 30*DAY;             // suggest a file export if none in 30 days

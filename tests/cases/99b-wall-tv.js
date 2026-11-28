@@ -111,6 +111,22 @@ module.exports = {
         acct.style.pointerEvents = peWas;
         lo.style.display = loWas;
 
+        // v534: the backup reminder never shows in the TV app.
+        var nudge = document.getElementById('backupNudge'), nWas = nudge.style.display;
+        var lb = storeGet('fl4_last_backup'), sn = storeGet('fl4_backup_snooze');
+        storeSet('fl4_last_backup', 0); storeSet('fl4_backup_snooze', 0);
+        nudge.style.display = 'none';
+        maybeShowBackupNudge();
+        ok('backup reminder still shows in a normal browser', nudge.style.display === 'flex');
+        nudge.style.display = 'none';
+        var uaDesc = Object.getOwnPropertyDescriptor(Navigator.prototype, 'userAgent');
+        Object.defineProperty(navigator, 'userAgent', { get: function(){ return 'Test HearthTV/1'; }, configurable: true });
+        try { maybeShowBackupNudge(); } finally { delete navigator.userAgent; }
+        ok('backup reminder never shows in the TV app', nudge.style.display === 'none');
+        ok('user agent restored', !hearthIsTvApp());
+        nudge.style.display = nWas;
+        storeSet('fl4_last_backup', lb || 0); storeSet('fl4_backup_snooze', sn || 0);
+
         wallSetMode('off');
         ok('off (normal browser) forgets it', localStorage.getItem('hearthWallMode') === null && !wallIsShowing());
         ok('no remote navigation once off', !document.documentElement.classList.contains('tv-nav'));
