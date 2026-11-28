@@ -17,6 +17,13 @@
 // Ticks go through toggleItem itself (wallToggle) so repeat tasks, Track
 // auto-log, history and sync all behave exactly as a tick in Lists — do NOT
 // re-implement the tick here.
+// v532 adds a TV layout (Fire TV / any television), confirmed with Cathal
+// 28/11/2026: the SAME wall, laid out in three columns with bigger text, plus
+// the weather and the watchlist (shown read-only), and driven by a remote —
+// the arrow keys move between items (tvNav) and OK ticks exactly like a tap.
+// The key holds "1" (phone layout, the v528 value — unchanged), "tv" (TV
+// layout) or "0" (switched off inside the Hearth TV app, so it does not turn
+// itself back on there). Absent = off, as before.
 var WALL_KEY = "hearthWallMode";
 var WALL_LISTS = ["grocery", "todo"];
 var WALL_IDLE_MS = 3 * 60 * 1000;
@@ -36,9 +43,16 @@ function wallRepeatLocked(it, now) {
   return !!(t && it.repeat && !it.done && now - t < WALL_RECENT_MS);
 }
 
-function wallEnabled() {
-  try { return localStorage.getItem(WALL_KEY) === "1"; } catch (e) { return false; }
+function wallMode() {
+  var v = null;
+  try { v = localStorage.getItem(WALL_KEY); } catch (e) {}
+  return v === "1" ? "phone" : v === "tv" ? "tv" : "off";
 }
+function wallEnabled() { return wallMode() !== "off"; }
+function wallIsTv() { return wallMode() === "tv"; }
+// The Hearth TV app (tv-app/, a WebView wrapper for Fire TV) adds this to its
+// user agent. Nothing else about the app is different: same URL, same login.
+function hearthIsTvApp() { return /\bHearthTV\//.test(navigator.userAgent || ""); }
 function wallIsShowing() { return _wallShowing; }
 
 // Why it must NOT come back on its own right now ("" = safe). The same
@@ -65,11 +79,16 @@ function wallShow() {
   if (!el) return;
   _wallShowing = true;
   _wallBootShown = true;
-  el.style.display = "block";
+  el.classList.toggle("wall-tv", wallIsTv());
+  el.style.display = wallIsTv() ? "grid" : "block";
   el.setAttribute("aria-hidden", "false");
   document.body.classList.add("wall-on");
+  tvNavSync();
   wallRender();
   try { renderHomeCalendar(); } catch (e) {}
+  // A remote has no pointer: start with something focused so the first
+  // press of an arrow or OK does something.
+  if (wallIsTv()) tvFocusFirst(el);
 }
 function wallHide() {
   var el = document.getElementById("wallScreen");
@@ -77,9 +96,27 @@ function wallHide() {
   if (el) { el.style.display = "none"; el.setAttribute("aria-hidden", "true"); }
   document.body.classList.remove("wall-on");
   _lastUserInput = Date.now(); // the idle wait starts from leaving it
+  tvNavSync();
 }
+function wallSetMode(mode) {
+  try {
+    if (mode === "phone") localStorage.setItem(WALL_KEY, "1");
+    else if (mode === "tv") localStorage.setItem(WALL_KEY, "tv");
+    else if (hearthIsTvApp()) localStorage.setItem(WALL_KEY, "0");
+    else localStorage.removeItem(WALL_KEY);
+  } catch (e) {}
+  if (wallEnabled()) {
+    document.getElementById("settingsOverlay").classList.remove("open");
+    if (_wallShowing) wallHide();  // re-show so the layout switches
+    wallShow();
+  } else {
+    wallHide();
+  }
+}
+// v528's on/off, kept for its callers and tests: on = the phone layout.
 function wallSetEnabled(on) {
   try { if (on) localStorage.setItem(WALL_KEY, "1"); else localStorage.removeItem(WALL_KEY); } catch (e) {}
+  tvNavSync();
   if (on) {
     document.getElementById("settingsOverlay").classList.remove("open");
     wallShow();
@@ -122,7 +159,7 @@ function wallRenderLists() {
     var left = items.filter(function(it){ return !it.done && !wallRepeatLocked(it, now); }).length;
     var cats = {};
     getAllCats(lt).forEach(function(c){ cats[c.id] = c; });
-    html += "<div class='wall-card'><div class='wall-card-head'><span>" + LIST_TYPES[lt].name + "</span>" +
+    html += "<div class='wall-card wall-card-" + lt + "'><div class='wall-card-head'><span>" + LIST_TYPES[lt].name + "</span>" +
       "<span class='wall-count'>" + (left ? left + " to do" : "") + "</span></div>";
     if (!items.length) html += "<div class='wall-none'>Nothing on the list</div>";
     items.forEach(function(it){
@@ -142,9 +179,65 @@ function wallRenderLists() {
   box.innerHTML = html;
 }
 
+// TV only: the Home weather card's numbers, from the same device-local cache
+// (hearthWeather). Hidden until there is a reading; faded when it is old.
+function wallRenderWeather() {
+  var box = document.getElementById("wallWeather");
+  if (!box) return;
+  var d = null;
+  try { d = hwLoadCache(); } catch (e) {}
+  if (!d || d.temp == null) { box.innerHTML = ""; box.style.display = "none"; return; }
+  var pop = (d.pop != null) ? d.pop : (d.days && d.days[0] ? d.days[0].pop : null);
+  var bits = ["H " + d.high + "\u00B0", "L " + d.low + "\u00B0"];
+  if (pop != null) bits.push("\u2614 " + pop + "%");
+  if (d.wind != null) bits.push("\uD83D\uDCA8 " + d.wind + "\u00A0km/h");
+  box.innerHTML = "<span class='wall-wx-icon'>" + hwCodeToIcon(d.code) + "</span>" +
+    "<span class='wall-wx-temp'>" + Math.round(d.temp) + "\u00B0</span>" +
+    "<span class='wall-wx-text'><b>" + esc(hwCodeToText(d.code)) + "</b> \u00B7 " + esc(d.loc || "Carrigaline") +
+    "<span class='wall-wx-meta'>" + esc(bits.join("  \u00B7  ")) + "</span></span>";
+  box.style.display = "";
+  box.classList.toggle("hw-stale", (Date.now() - (d.at || 0)) > HW_MAX_AGE);
+}
+
+// TV only, read-only: what is being watched, then what is still to watch
+// (newest added first). Changing it stays in the Watch section.
+var WALL_WATCH_MAX = 12;
+function wallWatchItems() {
+  return getWatchlist().filter(function(w){
+    return w && String(w.title || "").trim() && watchStatusOf(w) !== "watched";
+  }).sort(function(a, b){
+    var wa = watchStatusOf(a) === "watching", wb = watchStatusOf(b) === "watching";
+    if (wa !== wb) return wa ? -1 : 1;
+    return (+b.added || 0) - (+a.added || 0);
+  });
+}
+function wallRenderWatch() {
+  var box = document.getElementById("wallWatch");
+  if (!box) return;
+  var items = wallWatchItems(), html = "<div class='wall-card-head'><span>&#x1F37F; Watchlist</span>" +
+    "<span class='wall-count'>" + (items.length ? items.length + " to watch" : "") + "</span></div>";
+  if (!items.length) html += "<div class='wall-none'>Nothing on the watchlist</div>";
+  items.slice(0, WALL_WATCH_MAX).forEach(function(w){
+    var k = watchKindMeta(w.kind), s = watchSeasonOf(w), watching = watchStatusOf(w) === "watching";
+    html += "<div class='wall-watch'><span class='wall-emo'>" + k.ico + "</span>" +
+      "<span class='wall-name'>" + esc(String(w.title).trim()) +
+      ((k.key === "tv" && s) ? " <span class='wall-watch-sub'>S" + s + "</span>" : "") + "</span>" +
+      (watching ? "<span class='wall-watch-now'>Watching</span>" : "") + "</div>";
+  });
+  if (items.length > WALL_WATCH_MAX) html += "<div class='wall-none'>+ " + (items.length - WALL_WATCH_MAX) + " more in Watch</div>";
+  box.innerHTML = html;
+}
+
 function wallRender() {
   wallRenderClock();
   wallRenderLists();
+  if (wallIsTv()) {
+    // fetchWeather paints from cache and only goes to the network once the
+    // cache is 30 min old, so calling it every tick is cheap.
+    try { fetchWeather(); } catch (e) {}
+    wallRenderWeather();
+    wallRenderWatch();
+  }
 }
 
 // Tick through the real list code with the wall's list swapped in for the
@@ -163,6 +256,124 @@ function wallToggle(lt, idStr) {
   // list so it is right if they open Lists without switching section.
   try { if (prev !== "notes") renderList(); } catch (e) {}
   wallRenderLists();
+  // The redraw replaced the focused button: on a remote, keep the focus on
+  // the item just ticked so OK again undoes it.
+  if (wallIsTv()) {
+    var again = document.querySelector("#wallLists .wall-item[data-lt='" + lt + "'][data-id='" + idStr.replace(/'/g, "") + "']");
+    if (again && !again.disabled) again.focus({ preventScroll: true });
+    else tvFocusFirst(document.getElementById("wallScreen"));
+  }
+}
+
+// ── Remote-control navigation (v532) ─────────────────────────────────────
+// A TV remote sends arrow keys and Enter, and has no pointer. While the TV
+// wall is up, or anywhere in the Hearth TV app, the arrows move the focus to
+// the nearest control in that direction, and OK on a control that is not a
+// real button clicks it. Phones, and the phone layout, never see this
+// (tvNavOn). Up/Down still leave a text box; Left/Right stay inside it to
+// move the cursor. It is a best effort in the full app: rows built as plain
+// <div>s with a delegated handler are not reachable by remote.
+var TV_FOCUSABLE = "button:not([disabled]),a[href],input:not([type=hidden]):not([disabled]),select,textarea,summary,[onclick],[role=button],[tabindex]:not([tabindex='-1'])";
+function tvNavOn() { return hearthIsTvApp() || (wallIsTv() && _wallShowing); }
+function tvNavSync() { document.documentElement.classList.toggle("tv-nav", tvNavOn()); }
+function tvVisible(el) {
+  if (!el.getClientRects().length) return false;
+  var r = el.getBoundingClientRect();
+  if (r.width < 2 || r.height < 2) return false;
+  var cs = getComputedStyle(el);
+  return cs.visibility !== "hidden" && cs.opacity !== "0";
+}
+// Where the focus may go: the wall, else the top open sheet, else the page.
+function tvScope() {
+  if (_wallShowing) return document.getElementById("wallScreen");
+  var open = document.querySelectorAll(".overlay.open, .open[role=dialog]"), top = null;
+  for (var i = 0; i < open.length; i++) if (tvVisible(open[i])) top = open[i];
+  return top || document.body;
+}
+function tvCandidates(scope) {
+  return Array.prototype.filter.call(scope.querySelectorAll(TV_FOCUSABLE), function(el){
+    // A styled checkbox hides its input: aim at the visible label instead.
+    if (el.tagName === "INPUT" && (el.type === "checkbox" || el.type === "radio") && !tvVisible(el)) return false;
+    return tvVisible(el);
+  }).concat(Array.prototype.filter.call(scope.querySelectorAll("label.toggle-switch"), tvVisible));
+}
+function tvFocusFirst(scope) {
+  if (!scope) return;
+  var c = tvCandidates(scope), pick = null;
+  for (var i = 0; i < c.length && !pick; i++) if (c[i].classList.contains("wall-item") && !c[i].disabled) pick = c[i];
+  pick = pick || c[0];
+  if (pick) { tvMakeFocusable(pick); pick.focus({ preventScroll: true }); }
+}
+function tvMakeFocusable(el) { if (el.tabIndex < 0 && !el.hasAttribute("tabindex")) el.setAttribute("tabindex", "-1"); }
+// Pure geometry, separated for the tests: the best rect from `from` in
+// direction dir ("up"/"down"/"left"/"right"), or -1. Up/Down only go to
+// something in the same column (overlapping sideways), so the bottom of a
+// list stays put instead of jumping to the next column; Left/Right prefer
+// the same row and otherwise take the nearest. Nearer along the direction
+// wins; being off to the side costs double.
+function tvPickIndex(from, rects, dir) {
+  var vertical = dir === "up" || dir === "down";
+  var i = tvPickIn(from, rects, dir, true);
+  return (i !== -1 || vertical) ? i : tvPickIn(from, rects, dir, false);
+}
+function tvPickIn(from, rects, dir, sameLine) {
+  var fx = from.left + from.width / 2, fy = from.top + from.height / 2, best = -1, bestScore = Infinity;
+  for (var i = 0; i < rects.length; i++) {
+    var r = rects[i], cx = r.left + r.width / 2, cy = r.top + r.height / 2, main, side;
+    if (sameLine) {
+      if (dir === "up" || dir === "down") { if (r.right <= from.left + 1 || r.left >= from.right - 1) continue; }
+      else if (r.bottom <= from.top + 1 || r.top >= from.bottom - 1) continue;
+    }
+    if (dir === "down")       { if (r.top < from.bottom - 2 && cy <= fy + 1) continue; main = cy - fy; side = Math.abs(cx - fx); }
+    else if (dir === "up")    { if (r.bottom > from.top + 2 && cy >= fy - 1) continue; main = fy - cy; side = Math.abs(cx - fx); }
+    else if (dir === "right") { if (r.left < from.right - 2 && cx <= fx + 1) continue; main = cx - fx; side = Math.abs(cy - fy); }
+    else                      { if (r.right > from.left + 2 && cx >= fx - 1) continue; main = fx - cx; side = Math.abs(cy - fy); }
+    if (main <= 0) continue;
+    var score = main + side * 2;
+    if (score < bestScore) { bestScore = score; best = i; }
+  }
+  return best;
+}
+function tvMove(dir) {
+  var scope = tvScope(), cur = document.activeElement;
+  var c = tvCandidates(scope);
+  if (!c.length) return false;
+  if (!cur || cur === document.body || !scope.contains(cur) || c.indexOf(cur) === -1) {
+    tvFocusFirst(scope);
+    return true;
+  }
+  var others = c.filter(function(el){ return el !== cur && !el.contains(cur) && !cur.contains(el); });
+  var i = tvPickIndex(cur.getBoundingClientRect(), others.map(function(el){ return el.getBoundingClientRect(); }), dir);
+  if (i === -1) return true; // at the edge: stay put rather than scroll the page away
+  var next = others[i];
+  tvMakeFocusable(next);
+  next.focus({ preventScroll: true });
+  try { next.scrollIntoView({ block: "nearest", inline: "nearest" }); } catch (e) { next.scrollIntoView(false); }
+  return true;
+}
+var TV_DIRS = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right" };
+function tvKeydown(e) {
+  if (!tvNavOn() || e.altKey || e.ctrlKey || e.metaKey) return;
+  var a = document.activeElement, tag = a ? a.tagName : "";
+  var typing = tag === "TEXTAREA" || (tag === "INPUT" && !/^(checkbox|radio|button|submit|range|color|file)$/.test(a.type));
+  var dir = TV_DIRS[e.key];
+  if (dir) {
+    if (typing && (dir === "left" || dir === "right")) return;
+    if (tvMove(dir)) e.preventDefault();
+    return;
+  }
+  if (e.key === "Enter" && a && a !== document.body && !typing && !/^(BUTTON|A|SELECT|SUMMARY|TEXTAREA)$/.test(tag)) {
+    e.preventDefault();
+    a.click();
+  }
+}
+// The TV app's Back button asks this first (tv-app MainActivity): true means
+// Hearth used it. Back from the full app returns to the TV wall; from the
+// wall the app goes to the background.
+function hearthTvBack() {
+  if (_wallShowing || !wallEnabled()) return false;
+  wallShow();
+  return true;
 }
 
 function wallTick() {
@@ -181,10 +392,16 @@ function wallTick() {
 }
 
 (function wallInit() {
-  var chk = document.getElementById("wallModeChk");
-  if (chk) chk.addEventListener("change", function(){ wallSetEnabled(chk.checked); });
+  // First open in the Hearth TV app: the TV wall is the point of the app, so
+  // it starts on. Only when this device has never chosen — "0" (turned off
+  // here) and "1" are left alone.
+  try { if (hearthIsTvApp() && localStorage.getItem(WALL_KEY) === null) localStorage.setItem(WALL_KEY, "tv"); } catch (e) {}
+  tvNavSync();
+  document.addEventListener("keydown", tvKeydown);
+  var sel = document.getElementById("wallModeSel");
+  if (sel) sel.addEventListener("change", function(){ wallSetMode(sel.value); });
   document.getElementById("settingsBtn").addEventListener("click", function(){
-    if (chk) chk.checked = wallEnabled();
+    if (sel) sel.value = wallMode();
   });
   var exit = document.getElementById("wallExit");
   if (exit) exit.addEventListener("click", wallHide);

@@ -250,7 +250,7 @@ body.wall-on{overflow:hidden}
 .wall-date{font-size:16px;font-weight:600;color:#8A7A5A;margin-top:4px}
 .wall-exit{flex:0 0 auto;border:1px solid #D8CFC0;background:#fff;color:#7A5A30;border-radius:18px;padding:8px 14px;font-size:13px;font-weight:600;min-height:40px}
 .wall .home-cal .hcal-what{font-size:16px}
-.wall-card{background:#fff;box-shadow:0 1px 4px rgba(20,50,20,.07);border-radius:14px;padding:11px 14px 6px;margin-bottom:13px}
+.wall-card,.wall-panel{background:#fff;box-shadow:0 1px 4px rgba(20,50,20,.07);border-radius:14px;padding:11px 14px 6px;margin-bottom:13px}
 .wall-card-head{display:flex;align-items:baseline;justify-content:space-between;font-family:Georgia,serif;font-size:15px;font-weight:600;margin-bottom:4px}
 .wall-count{font-family:inherit;font-size:12px;font-weight:700;color:#8A7A5A}
 .wall-none{font-size:14px;color:#A89A80;padding:4px 0 8px}
@@ -262,6 +262,49 @@ body.wall-on{overflow:hidden}
 .wall-done .wall-name{text-decoration:line-through;color:#A89A80}
 .wall-next{display:block;font-size:12px;font-weight:600;color:#2D6B35;text-decoration:none}
 .wall-item:disabled{cursor:default}
+.wall-mode-sel{font:inherit;font-size:14px;font-weight:600;color:#2A2010;background:#fff;border:1px solid #D8CFC0;border-radius:10px;padding:6px 8px;min-height:36px}
+/* TV layout (v532): weather + watchlist only here; three columns sized to the screen */
+.wall:not(.wall-tv) .wall-weather,.wall:not(.wall-tv) .wall-card-watch{display:none}
+.wall.wall-tv{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"side groc todo" "side groc watch";gap:1.6vw;padding:3.5vh 3vw;overflow:hidden;font-size:1.9vw}
+.wall-tv #wallLists{display:contents}
+.wall-tv .wall-side{grid-area:side;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:1.4vw}
+.wall-tv .wall-card-grocery{grid-area:groc}
+.wall-tv .wall-card-todo{grid-area:todo}
+.wall-tv .wall-card-watch{grid-area:watch}
+.wall-tv .wall-card,.wall-tv .wall-panel{min-height:0;overflow-y:auto;margin:0;border-radius:1.2vw;padding:.9vw 1.3vw .5vw}
+.wall-tv .wall-top{margin:0}
+.wall-tv .wall-time{font-size:7.5vw;letter-spacing:-.2vw}
+.wall-tv .wall-date{font-size:1.9vw;margin-top:.5vw}
+.wall-tv .wall-exit{font-size:1.3vw;padding:.6vw 1.2vw;min-height:0;border-radius:2vw}
+.wall-tv .wall-card-head{font-size:1.9vw;margin-bottom:.3vw;position:sticky;top:-.9vw;background:#fff;padding-top:.2vw;z-index:1}
+.wall-tv .wall-count{font-size:1.3vw}
+.wall-tv .wall-none{font-size:1.5vw}
+.wall-tv .wall-item,.wall-tv .wall-watch{min-height:0;padding:.55vw .3vw;gap:.9vw}
+.wall-tv .wall-box{flex:0 0 2vw;height:2vw;font-size:1.3vw}
+.wall-tv .wall-emo{font-size:1.6vw}
+.wall-tv .wall-name{font-size:1.85vw}
+.wall-tv .wall-next{font-size:1.2vw}
+.wall-tv .home-cal{margin:0;flex:1 1 auto}
+.wall-tv .home-cal .hcal-what{font-size:1.55vw}
+.wall-tv .home-cal .hcal-time{font-size:1.3vw;flex-basis:8.5vw}
+.wall-tv .home-cal{border-radius:1.2vw;padding:1vw 1.3vw .7vw;overflow-y:auto;min-height:0}
+.wall-tv .home-cal .hcal-title{font-size:1.9vw}
+.wall-tv .home-cal .hcal-stamp{font-size:1.1vw}
+.wall-tv .home-cal .hcal-day{font-size:1.15vw;margin-top:.6vw}
+.wall-tv .home-cal .hcal-time{white-space:normal}
+.wall-tv .home-cal .hcal-loc,.wall-tv .home-cal .hcal-more,.wall-tv .home-cal .hcal-none{font-size:1.2vw}
+.wall-weather{display:flex;align-items:center;gap:1.2vw;background:#fff;box-shadow:0 1px 4px rgba(20,50,20,.07);border-radius:1.2vw;padding:1vw 1.3vw}
+.wall-wx-icon{font-size:4vw;line-height:1}
+.wall-wx-temp{font-family:Georgia,serif;font-size:4.2vw;font-weight:600;color:#2A5AB0;line-height:1}
+.wall-wx-text{flex:1;min-width:0;font-size:1.5vw;color:#5A7AB8}
+.wall-wx-text b{color:#2A5AB0}
+.wall-wx-meta{display:block;font-size:1.3vw;font-weight:600;color:#7A98C8;margin-top:.3vw}
+.wall-watch{display:flex;align-items:center;border-top:1px solid #F0EBE2}
+.wall-watch-sub{font-size:.75em;font-weight:700;color:#2F6E6E}
+.wall-watch-now{flex:0 0 auto;font-size:1.1vw;font-weight:700;color:#2F6E6E;background:#E4F0F0;border-radius:1vw;padding:.2vw .7vw}
+/* Remote control focus (v532): only on the TV wall / in the Hearth TV app */
+html.tv-nav :focus{outline:.3vw solid #3B6FE0;outline-offset:.15vw;border-radius:.6vw}
+html.tv-nav .wall-tv .wall-item:focus{outline-offset:-.3vw;background:#EEF3FD}
 
 /* Weather detail sheet */
 .hw-hourly-label{font-size:11px;font-weight:700;color:#8A7A5A;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
