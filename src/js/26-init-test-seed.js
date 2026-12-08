@@ -401,6 +401,21 @@ function buildTestSeed() {
       ];
     })(),
 
+    // Energy (v536): four complete Monday weeks of heat pump figures, so the
+    // summary, the COP and the kWh/day chart all show. Week starts come off
+    // energyMonday, not _tsDay, because a week must start on a Monday.
+    energy:(function(){
+      var m = energyMonday(new Date());
+      var rows = [[4, 58.2, 181.0, 6,  ""], [3, 61.5, 190.3, 5, "Demo: EPH up to 23"],
+                  [2, 52.1, 171.9, 9,  ""], [1, 49.4, 162.0, 10, "Demo: back TRVs to 3.5"]];
+      return rows.map(function(r){
+        var d = new Date(m); d.setDate(d.getDate() - 7 * r[0]);
+        var ts = d.getTime() + 7 * 86400000;
+        return { id:_tsId(), week:energyYmd(d), days:7, usage:r[1], gen:r[2], outdoor:r[3], rate:35.5, note:r[4],
+                 added:ts, updated:ts };
+      });
+    })(),
+
     // ── Train / Track ────────────────────────────────────
     workouts:{
       workouts:[
