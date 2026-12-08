@@ -1017,7 +1017,7 @@ li.rcp-done.rcp-ing{text-decoration:line-through}
   <div class="home-content">
 
     <!-- Version label (v526: moved from the bottom of Home to a discreet top-right line) -->
-    <div style="text-align:right;margin:-4px 0 2px;font-size:10px;color:#C8BEA8;font-weight:600;letter-spacing:.4px" id="appVersionLabel">v535 · 28/11/2026</div>
+    <div style="text-align:right;margin:-4px 0 2px;font-size:10px;color:#C8BEA8;font-weight:600;letter-spacing:.4px" id="appVersionLabel">v536 · 08/12/2026</div>
 
     <!-- Greeting -->
     <div class="home-greeting">
@@ -1339,6 +1339,7 @@ li.rcp-done.rcp-ing{text-decoration:line-through}
     <button class="tsn-btn" data-tview="medicine">&#x1F48A; Medicine</button>
     <button class="tsn-btn" data-tview="body">&#x2696;&#xFE0F; Body</button>
     <button class="tsn-btn" data-tview="food">&#x1F35C; Food</button>
+    <button class="tsn-btn" data-tview="energy">&#x26A1; Energy</button>
   </div>
   <div id="notesLogView" class="content" style="padding-top:12px;padding-bottom:90px">
     <!-- Quick log input -->
@@ -1383,6 +1384,33 @@ li.rcp-done.rcp-ing{text-decoration:line-through}
       <button id="trkMedBtn" style="width:100%;padding:11px 16px;background:#A05A10;border:none;border-radius:9px;color:#fff;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;touch-action:manipulation">Log</button>
     </div>
     <div id="trkMedList"></div>
+  </div>
+
+  <!-- TRACK ENERGY (v536) - weekly heat pump log, shared household store fl4_energy.
+       Figures are copied by hand from the Samsung controller; rendered by renderEnergyView. -->
+  <div id="energyView" class="content" style="padding-top:12px;display:none;padding-bottom:90px">
+    <div id="enFormCard" style="padding:0 12px;margin-bottom:12px">
+      <div style="font-size:12px;color:#8A6A40;margin-bottom:8px;line-height:1.4">From the heat pump controller: &#x2699; &rarr; Energy &rarr; the weekly <b>Consumption</b> (usage) and <b>Generation</b> totals.</div>
+      <div style="display:flex;gap:8px;margin-bottom:6px">
+        <label style="display:block;flex:1;min-width:0;font-size:11px;font-weight:700;color:#8A6A40">Week starting<input id="enWeek" type="date" style="width:100%;border:2px solid #E0D0B0;border-radius:9px;padding:10px 12px;font-family:inherit;font-size:15px;outline:none;background:#FDFAF3;color:#2A2010;box-sizing:border-box;margin-top:3px"></label>
+        <label style="display:block;flex:0 0 72px;min-width:0;font-size:11px;font-weight:700;color:#8A6A40">Days<input id="enDays" type="number" min="1" max="7" inputmode="numeric" style="width:100%;border:2px solid #E0D0B0;border-radius:9px;padding:10px 12px;font-family:inherit;font-size:15px;outline:none;background:#FDFAF3;color:#2A2010;box-sizing:border-box;margin-top:3px"></label>
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:6px">
+        <label style="display:block;flex:1;min-width:0;font-size:11px;font-weight:700;color:#8A6A40">Usage kWh<input id="enUsage" type="text" inputmode="decimal" placeholder="e.g. 52.1" autocomplete="off" style="width:100%;border:2px solid #E0D0B0;border-radius:9px;padding:10px 12px;font-family:inherit;font-size:15px;outline:none;background:#FDFAF3;color:#2A2010;box-sizing:border-box;margin-top:3px"></label>
+        <label style="display:block;flex:1;min-width:0;font-size:11px;font-weight:700;color:#8A6A40">Generated kWh<input id="enGen" type="text" inputmode="decimal" placeholder="optional" autocomplete="off" style="width:100%;border:2px solid #E0D0B0;border-radius:9px;padding:10px 12px;font-family:inherit;font-size:15px;outline:none;background:#FDFAF3;color:#2A2010;box-sizing:border-box;margin-top:3px"></label>
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:6px">
+        <label style="display:block;flex:1;min-width:0;font-size:11px;font-weight:700;color:#8A6A40">Avg outdoor &deg;C<input id="enOutdoor" type="text" inputmode="decimal" placeholder="optional" autocomplete="off" style="width:100%;border:2px solid #E0D0B0;border-radius:9px;padding:10px 12px;font-family:inherit;font-size:15px;outline:none;background:#FDFAF3;color:#2A2010;box-sizing:border-box;margin-top:3px"></label>
+        <label style="display:block;flex:1;min-width:0;font-size:11px;font-weight:700;color:#8A6A40">Rate c/kWh<input id="enRate" type="text" inputmode="decimal" placeholder="from your bill" autocomplete="off" style="width:100%;border:2px solid #E0D0B0;border-radius:9px;padding:10px 12px;font-family:inherit;font-size:15px;outline:none;background:#FDFAF3;color:#2A2010;box-sizing:border-box;margin-top:3px"></label>
+      </div>
+        <label style="margin-bottom:8px;display:block;flex:1;min-width:0;font-size:11px;font-weight:700;color:#8A6A40">Note<input id="enNote" type="text" placeholder="e.g. EPH 23, back TRVs 3.5" autocomplete="off" style="width:100%;border:2px solid #E0D0B0;border-radius:9px;padding:10px 12px;font-family:inherit;font-size:15px;outline:none;background:#FDFAF3;color:#2A2010;box-sizing:border-box;margin-top:3px"></label>
+      <div style="display:flex;gap:8px">
+        <button id="enSaveBtn" style="flex:1;padding:11px 16px;background:#A05A10;border:none;border-radius:9px;color:#fff;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;touch-action:manipulation">Save week</button>
+        <button id="enCancelBtn" style="display:none;padding:11px 16px;background:#F0EDE8;border:none;border-radius:9px;color:#7A5A30;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;touch-action:manipulation">Cancel</button>
+      </div>
+    </div>
+    <div id="enSummary"></div>
+    <div id="enList"></div>
   </div>
 
   <!-- FOOD JOURNAL -->
@@ -17153,6 +17181,276 @@ function openSavedMealsManager() {
 }
 
 // ============================================================
+// TRACK → ENERGY (v536) — weekly heat pump energy log.
+// One shared household store, `fl4_energy`: one record per week, copied by
+// hand from the Samsung controller (⚙ → Energy → weekly Consumption and
+// Generation). Hearth works out kWh/day, COP (generated ÷ used) and cost.
+// Sync contract is the Golf/Health one: whole-record newest-wins by
+// `updated`, `fl4_tomb_energy` for deletions, both channels.
+// The unit rate rides ON each record (a snapshot, like a golf round's pars)
+// and the form pre-fills it from the newest record that has one, so a rate
+// change never rewrites what past weeks cost.
+// A cleared optional field stores "" — never a dropped key (the v296 rule).
+// ============================================================
+var _energyEditId = null;
+
+function energyNum(v) {
+  if (v === "" || v == null) return "";
+  var n = parseFloat(String(v).replace(",", "."));
+  return isFinite(n) ? n : "";
+}
+function energyNormalise(r) {
+  r = r || {};
+  r.week = typeof r.week === "string" && /^\d{4}-\d{2}-\d{2}$/.test(r.week) ? r.week : "";
+  var d = parseInt(r.days, 10);
+  r.days = d >= 1 && d <= 7 ? d : 7;
+  r.usage = energyNum(r.usage);
+  r.gen = energyNum(r.gen);
+  r.outdoor = energyNum(r.outdoor);
+  r.rate = energyNum(r.rate);
+  r.note = typeof r.note === "string" ? r.note : "";
+  return r;
+}
+function getEnergy() {
+  var e = storeGet("fl4_energy");
+  if (!Array.isArray(e)) return [];
+  return e.filter(function(x){ return x && typeof x === "object" && x.id != null; }).map(energyNormalise);
+}
+function saveEnergy(e) {
+  storeSet("fl4_energy", e);
+  pushPersonal();
+  if (typeof isHouseholdSet === "function" && isHouseholdSet()) pushHousehold();
+}
+// Newest week first.
+function energyWeeks() {
+  return getEnergy().sort(function(a, b){ return a.week < b.week ? 1 : a.week > b.week ? -1 : 0; });
+}
+
+// Whole-record newest-wins + tombstones — the mergeGolfData contract.
+function mergeEnergyData(localE, incomingE, tombs) {
+  tombs = tombs || {};
+  var push = false;
+  var incById = {};
+  (incomingE || []).forEach(function(r){ if (r && r.id != null) incById[r.id] = r; });
+  var localIds = {};
+  var merged = (localE || []).filter(function(r){ return r && r.id != null; }).map(function(r){
+    localIds[r.id] = true;
+    var inc = incById[r.id];
+    if (!inc) { push = true; return r; }
+    var winner, loser;
+    if ((inc.updated||0) > (r.updated||0)) { winner = inc; loser = r; }
+    else {
+      if ((r.updated||0) > (inc.updated||0)) push = true;
+      winner = r; loser = inc;
+    }
+    Object.keys(loser).forEach(function(k){ if (winner[k] === undefined) winner[k] = loser[k]; });
+    return winner;
+  });
+  var fresh = (incomingE || []).filter(function(r){ return r && r.id != null && !localIds[r.id]; });
+  var full = fresh.concat(merged);
+  var pre = full.length;
+  full = full.filter(function(r){ return !(tombs[r.id] && tombs[r.id] >= (r.updated||0)); });
+  if (full.length < pre) push = true;
+  return { energy: full, push: push };
+}
+
+// ── Derived figures ─────────────────────────────────────────────────────
+function energyPerDay(r) { return r.usage === "" ? null : r.usage / (r.days || 7); }
+function energyCop(r) { return (r.usage === "" || r.gen === "" || !(r.usage > 0)) ? null : r.gen / r.usage; }
+function energyCost(r) { return (r.usage === "" || r.rate === "") ? null : r.usage * r.rate / 100; }
+function energyLatestRate() {
+  var w = energyWeeks();
+  for (var i = 0; i < w.length; i++) if (w[i].rate !== "") return w[i].rate;
+  return "";
+}
+
+// ── Dates ───────────────────────────────────────────────────────────────
+function energyYmd(d) {
+  return d.getFullYear() + "-" + (d.getMonth() < 9 ? "0" : "") + (d.getMonth() + 1) + "-" + (d.getDate() < 10 ? "0" : "") + d.getDate();
+}
+function energyMonday(d) {
+  var m = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  m.setDate(m.getDate() - ((m.getDay() + 6) % 7));
+  return m;
+}
+// Default week: the last complete Monday–Sunday week; on a Sunday, this week.
+function energyDefaultWeek() {
+  var now = new Date(), m = energyMonday(now);
+  if (now.getDay() !== 0) m.setDate(m.getDate() - 7);
+  return energyYmd(m);
+}
+// Days of that week that have happened, today included (7 for a past week).
+function energyDaysSoFar(week) {
+  var p = String(week).split("-");
+  if (p.length !== 3) return 7;
+  var start = new Date(+p[0], +p[1] - 1, +p[2]), now = new Date();
+  var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  var n = Math.round((today - start) / 86400000) + 1;
+  return n >= 1 && n <= 7 ? n : 7;
+}
+function energyWeekLabel(week) {
+  var p = String(week).split("-");
+  if (p.length !== 3) return "Undated week";
+  var s = new Date(+p[0], +p[1] - 1, +p[2]), e = new Date(s); e.setDate(e.getDate() + 6);
+  var fmt = function(d){ return d.toLocaleDateString("en-IE", { day:"numeric", month:"short" }); };
+  return fmt(s) + " – " + fmt(e) + " " + e.getFullYear();
+}
+function energyFix(n, dp) { return (Math.round(n * Math.pow(10, dp)) / Math.pow(10, dp)).toFixed(dp); }
+
+// ── Form ────────────────────────────────────────────────────────────────
+function energyEl(id) { return document.getElementById(id); }
+function energyDraftOpen() {
+  if (_energyEditId != null) return true;
+  return ["enUsage", "enGen", "enOutdoor", "enNote"].some(function(id){ var el = energyEl(id); return !!(el && el.value.trim()); });
+}
+function energyResetForm() {
+  _energyEditId = null;
+  var wk = energyDefaultWeek();
+  energyEl("enWeek").value = wk;
+  energyEl("enDays").value = energyDaysSoFar(wk);
+  ["enUsage", "enGen", "enOutdoor", "enNote"].forEach(function(id){ energyEl(id).value = ""; });
+  energyEl("enRate").value = energyLatestRate();
+  energyEl("enSaveBtn").textContent = "Save week";
+  energyEl("enCancelBtn").style.display = "none";
+}
+function energyLoadForm(r) {
+  _energyEditId = r.id;
+  energyEl("enWeek").value = r.week;
+  energyEl("enDays").value = r.days;
+  energyEl("enUsage").value = r.usage;
+  energyEl("enGen").value = r.gen;
+  energyEl("enOutdoor").value = r.outdoor;
+  energyEl("enRate").value = r.rate;
+  energyEl("enNote").value = r.note;
+  energyEl("enSaveBtn").textContent = "Update week";
+  energyEl("enCancelBtn").style.display = "";
+  var card = energyEl("enFormCard");
+  if (card && card.scrollIntoView) card.scrollIntoView({ behavior:"smooth", block:"start" });
+}
+function energySaveForm() {
+  var week = energyEl("enWeek").value;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(week)) { toast("Pick the week's start date"); return; }
+  var usage = energyNum(energyEl("enUsage").value);
+  if (usage === "" || usage < 0) { toast("Enter the week's usage in kWh"); return; }
+  var gen = energyNum(energyEl("enGen").value), rate = energyNum(energyEl("enRate").value);
+  if ((gen !== "" && gen < 0) || (rate !== "" && rate < 0)) { toast("Numbers can't be negative"); return; }
+  var days = parseInt(energyEl("enDays").value, 10);
+  if (!(days >= 1 && days <= 7)) days = 7;
+  var all = getEnergy(), now = Date.now();
+  // One record per week: saving a week that's already logged updates it, so
+  // re-entering a part-week later in the week never makes a duplicate.
+  var idx = -1;
+  for (var i = 0; i < all.length; i++) {
+    if ((_energyEditId != null && all[i].id === _energyEditId) || (_energyEditId == null && all[i].week === week)) { idx = i; break; }
+  }
+  var rec = idx >= 0 ? all[idx] : { id: now, added: now };
+  rec.week = week; rec.days = days; rec.usage = usage; rec.gen = gen;
+  rec.outdoor = energyNum(energyEl("enOutdoor").value); rec.rate = rate;
+  rec.note = energyEl("enNote").value.trim(); rec.updated = now;
+  if (idx >= 0) all[idx] = rec; else all.push(rec);
+  saveEnergy(all);
+  toast(idx >= 0 ? "Week updated" : "Week saved");
+  energyResetForm();
+  renderEnergyView();
+}
+energyEl("enSaveBtn").addEventListener("click", energySaveForm);
+energyEl("enCancelBtn").addEventListener("click", function(){ energyResetForm(); renderEnergyView(); });
+energyEl("enWeek").addEventListener("change", function(){ energyEl("enDays").value = energyDaysSoFar(this.value); });
+
+// ── View ────────────────────────────────────────────────────────────────
+function energyChartSvg(weeks) {
+  var pts = weeks.filter(function(r){ return energyPerDay(r) != null; }).slice(0, 12).reverse();
+  if (pts.length < 2) return "";
+  var W = 320, H = 150, L = 30, R = 8, T = 12, B = 26;
+  var vals = pts.map(energyPerDay), max = Math.max.apply(null, vals);
+  var top = Math.max(1, Math.ceil(max / 2) * 2);
+  var bw = (W - L - R) / pts.length;
+  var svg = "<svg viewBox='0 0 " + W + " " + H + "' style='width:100%;height:auto;display:block' role='img' aria-label='kWh per day by week'>";
+  [0, 0.5, 1].forEach(function(f){
+    var y = T + (H - T - B) * (1 - f);
+    svg += "<line x1='" + L + "' x2='" + (W - R) + "' y1='" + y + "' y2='" + y + "' stroke='#EADBC4' stroke-width='1'/>" +
+      "<text x='" + (L - 4) + "' y='" + (y + 3) + "' font-size='9' text-anchor='end' fill='#8A6A40'>" + energyFix(top * f, top * f % 1 ? 1 : 0) + "</text>";
+  });
+  pts.forEach(function(r, i){
+    var v = energyPerDay(r), h = (H - T - B) * v / top;
+    var x = L + i * bw + bw * 0.18, w = bw * 0.64, y = H - B - h;
+    var p = r.week.split("-");
+    svg += "<rect x='" + x.toFixed(1) + "' y='" + y.toFixed(1) + "' width='" + w.toFixed(1) + "' height='" + Math.max(h, 0.5).toFixed(1) + "' rx='2' fill='#A05A10'/>" +
+      "<text x='" + (x + w / 2).toFixed(1) + "' y='" + (H - B + 12) + "' font-size='9' text-anchor='middle' fill='#8A6A40'>" + (+p[2]) + "/" + (+p[1]) + "</text>";
+  });
+  return svg + "</svg>";
+}
+
+function renderEnergyView() {
+  var wkEl = energyEl("enWeek");
+  if (wkEl && !wkEl._initialised) { wkEl._initialised = true; energyResetForm(); }
+  var weeks = energyWeeks();
+  var sum = energyEl("enSummary"), list = energyEl("enList");
+  if (!weeks.length) {
+    sum.innerHTML = "";
+    list.innerHTML = "<div style='text-align:center;padding:30px 24px;color:#B87A40'>" +
+      "<div style='font-size:36px;margin-bottom:8px'>&#x26A1;</div>" +
+      "<div style='font-size:14px'>Log your first week above<br><span style='opacity:.6'>kWh per day, COP and cost appear here</span></div></div>";
+    return;
+  }
+  var latest = weeks[0], pd = energyPerDay(latest), cop = energyCop(latest), cost = energyCost(latest);
+  var stat = function(val, lbl){
+    return "<div style='flex:1;text-align:center'><div style='font-size:20px;font-weight:800;color:#A05A10'>" + val + "</div>" +
+      "<div style='font-size:11px;color:#8A6A40'>" + lbl + "</div></div>";
+  };
+  var chart = energyChartSvg(weeks);
+  sum.innerHTML = "<div style='background:#fff;margin:0 12px 12px;border-radius:12px;padding:12px;box-shadow:0 1px 3px rgba(0,0,0,.07)'>" +
+    "<div style='font-size:11px;font-weight:700;color:#8A6A40;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px'>Latest &middot; " + esc(energyWeekLabel(latest.week)) + "</div>" +
+    "<div style='display:flex;gap:6px'>" +
+      stat(pd == null ? "&ndash;" : energyFix(pd, 1), "kWh / day") +
+      stat(cop == null ? "&ndash;" : energyFix(cop, 2), "COP") +
+      stat(cost == null ? "&ndash;" : "&euro;" + energyFix(cost / (latest.days || 7), 2), "per day") +
+    "</div>" +
+    (chart ? "<div style='font-size:11px;font-weight:700;color:#8A6A40;text-transform:uppercase;letter-spacing:.5px;margin:14px 0 4px'>kWh per day, by week</div>" + chart : "") +
+    "</div>";
+  var html = "";
+  weeks.forEach(function(r){
+    var bits = [];
+    if (r.usage !== "") bits.push(energyFix(r.usage, 1) + " kWh");
+    var d = energyPerDay(r); if (d != null) bits.push(energyFix(d, 1) + "/day");
+    var c = energyCop(r); if (c != null) bits.push("COP " + energyFix(c, 2));
+    var k = energyCost(r); if (k != null) bits.push("&euro;" + energyFix(k, 2));
+    var sub = [];
+    if (r.days !== 7) sub.push(r.days + " day" + (r.days === 1 ? "" : "s") + " so far");
+    if (r.gen !== "") sub.push(energyFix(r.gen, 1) + " kWh heat");
+    if (r.outdoor !== "") sub.push(esc(String(r.outdoor)) + "&deg;C outside");
+    if (r.rate !== "") sub.push(esc(String(r.rate)) + "c/kWh");
+    html += "<div style='display:flex;align-items:flex-start;gap:10px;padding:10px 14px;background:#fff;margin:0 12px 6px;border-radius:10px;box-shadow:0 1px 3px rgba(0,0,0,.07)'>" +
+      "<div class='en-edit' data-enid='" + esc(r.id) + "' style='flex:1;cursor:pointer;touch-action:manipulation'>" +
+        "<div style='font-size:12px;font-weight:700;color:#B87A40'>" + esc(energyWeekLabel(r.week)) + "</div>" +
+        "<div style='font-size:14px;color:#2A2010'>" + bits.join(" &middot; ") + "</div>" +
+        (sub.length ? "<div style='font-size:12px;color:#8A6A40'>" + sub.join(" &middot; ") + "</div>" : "") +
+        (r.note ? "<div style='font-size:12px;color:#7A5A30;font-style:italic'>" + esc(r.note) + "</div>" : "") +
+      "</div>" +
+      "<button data-enid='" + esc(r.id) + "' class='en-del' aria-label='Delete week' style='border:none;background:none;color:#C06060;font-size:13px;cursor:pointer;touch-action:manipulation;opacity:.45;padding:4px'>&#x2715;</button>" +
+    "</div>";
+  });
+  list.innerHTML = "<div style='font-size:11px;font-weight:700;color:#8A6A40;text-transform:uppercase;letter-spacing:.5px;padding:6px 14px 4px'>Weeks &middot; tap to edit</div>" + html;
+  list.querySelectorAll(".en-edit").forEach(function(el){
+    el.addEventListener("click", function(){
+      var id = +el.dataset.enid, r = getEnergy().filter(function(x){ return x.id === id; })[0];
+      if (r) energyLoadForm(r);
+    });
+  });
+  list.querySelectorAll(".en-del").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var id = +btn.dataset.enid, r = getEnergy().filter(function(x){ return x.id === id; })[0];
+      if (!r) return;
+      confirmDialog("Delete the week of " + esc(energyWeekLabel(r.week)) + "?", function(){
+        addTomb("energy", id);
+        saveEnergy(getEnergy().filter(function(x){ return x.id !== id; }));
+        if (_energyEditId === id) energyResetForm();
+        renderEnergyView();
+      });
+    });
+  });
+}
+// ============================================================
 // TRACK SECTION (v339) — config-driven sub-tab hosting.
 // One table maps each sub-view to its container div + renderer; the
 // divs keep their pre-v339 ids (see the trackSection markup comment).
@@ -17169,7 +17467,8 @@ var TRACK_VIEWS = {
   log:      { div: "notesLogView",      render: function(){ renderLogView();      } },
   medicine: { div: "notesMedicineView", render: function(){ renderTrackMedicine(); } },
   food:     { div: "notesFoodView",     render: function(){ renderFoodView();     } },
-  body:     { div: "trainBodyView",     render: function(){ renderBodyView();     } }
+  body:     { div: "trainBodyView",     render: function(){ renderBodyView();     } },
+  energy:   { div: "energyView",        render: function(){ renderEnergyView();   } }  // v536
 };
 
 function renderTrackView() {
@@ -17499,6 +17798,7 @@ function buildExportPayload() {
     health:storeGet("fl4_health")||[],
     projects:storeGet("fl4_projects")||[],
     golf:storeGet("fl4_golf")||[],
+    energy:storeGet("fl4_energy")||[],
     pullup:pullupState(),
     cal_goal:storeGet("fl4_cal_goal")||2000,
     cal_goal_ts:+storeGet("fl4_cal_goal_ts")||0,
@@ -17692,7 +17992,7 @@ function importBackupData(data) {
   // importedSummary; a restore that silently reports nothing reads as a broken
   // backup file, which is the worst thing a backup can do.
   var imported={lists:0,recipes:0,trips:0,notes:0,food:0,meals:0,plants:0,
-                watchlist:0,inventory:0,health:0,projects:0,golf:0,pullup:0,logEntries:0,medEntries:0,workouts:0,baby:0,
+                watchlist:0,inventory:0,health:0,projects:0,golf:0,energy:0,pullup:0,logEntries:0,medEntries:0,workouts:0,baby:0,
                 // v462: records the file held that were deliberately NOT restored
                 // because they are deleted medical data. Counted separately and
                 // kept OUT of IMPORT_LABELS on purpose -- it is not a record type,
@@ -17959,6 +18259,21 @@ function importBackupData(data) {
       imported.golf=newGf.length;
     }
   }
+  // Energy (v536): additive, the Golf restore shape.
+  if(Array.isArray(data.energy)){
+    var en2=getEnergy(),enIds={};en2.forEach(function(m){enIds[m.id]=true;});
+    var newEn=data.energy.filter(function(m){return m&&typeof m==="object"&&m.id!=null&&!enIds[m.id];});
+    if(newEn.length){
+      var enTombsR=getTombs("energy"), enChanged=false;
+      newEn.forEach(function(r){
+        r.updated=Date.now();
+        if(enTombsR[r.id]!==undefined){ delete enTombsR[r.id]; enChanged=true; }
+      });
+      if(enChanged) storeSet("fl4_tomb_energy", enTombsR);
+      storeSet("fl4_energy", en2.concat(newEn));
+      imported.energy=newEn.length;
+    }
+  }
   // Meal plan: same newest-wins-per-day merge as sync, so restoring an old
   // backup can never clobber a newer week plan.
   if(Array.isArray(data.mealplan)){
@@ -18031,6 +18346,7 @@ var IMPORT_LABELS = [
   ["health",     "health record",  "health records"],
   ["projects",   "project",        "projects"],
   ["golf",       "golf record",    "golf records"],
+  ["energy",     "energy week",    "energy weeks"],
   ["pullup",     "pull-up set",    "pull-up sets"],
   ["logEntries", "log entry",      "log entries"],
   ["medEntries", "medicine entry", "medicine entries"],
@@ -18074,7 +18390,7 @@ document.getElementById("importFile").addEventListener("change", function(e) {
       // Track is not one of its branches (it is fed per sub-view), so the
       // active Track tab is refreshed explicitly beside it.
       flushSyncRenders({ recipes:true, trips:true, baby:true, appliances:true,
-                         plants:true, watchlist:true, health:true, golf:true, list:true, dots:true,
+                         plants:true, watchlist:true, health:true, golf:true, energy:true, list:true, dots:true,
                          home:true, train:true });
       if (currentSection === "track" && typeof renderTrackView === "function") renderTrackView();
       pushPersonal(); if (typeof isHouseholdSet === "function" && isHouseholdSet()) pushHousehold();
@@ -18860,6 +19176,8 @@ var d = {};
   d.projitems_deleted = purgeTombs(getTombs("projitems"));
   d.golf        = storeGet("fl4_golf") || [];
   d.golf_deleted = purgeTombs(getTombs("golf"));
+  d.energy      = storeGet("fl4_energy") || [];        // v536
+  d.energy_deleted = purgeTombs(getTombs("energy"));
   firebaseFetch(userUrl("/data"), { method:"PUT", body:JSON.stringify(d), headers:{"Content-Type":"application/json"} }).then(function(r){ if (r && r.ok) _syncStats.lastPersonalPush = Date.now(); }).catch(function(){});
   }, 800);
 }
@@ -18899,6 +19217,8 @@ function flushSyncRenders(dirty) {
   if (dirty.projects && currentSection === "projects" && !_projEditing) safeRender("projects", renderProjects);
   // v500: and again for a half-scored golf round or course.
   if (dirty.golf && currentSection === "golf" && !_golfEditing) safeRender("golf", renderGolf);
+  // v536: Track → Energy, guarded on its form holding a half-typed week.
+  if (dirty.energy && currentSection === "track" && currentTrackView === "energy" && !energyDraftOpen()) safeRender("energy", renderEnergyView);
   // v458: Baby gets the same guard, with a twist — the Log-medicine form is
   // always on screen, so there is no "editor open" flag to test and the dirty
   // check has to be the form's own contents. Without this, another device's
@@ -19214,6 +19534,16 @@ function applyPersonal(d) {
     if (gfMergeP.push) setTimeout(function(){ if (isLoggedIn()) pushPersonal(); }, 0);
   }
 
+  // ── Energy (v536): whole-record newest-wins, the Golf contract ────────────
+  if (Array.isArray(d.energy)) {
+    var enTombsP = mergeTombs(getTombs("energy"), (d.energy_deleted && typeof d.energy_deleted === "object") ? d.energy_deleted : {});
+    storeSet("fl4_tomb_energy", purgeTombs(enTombsP));
+    var enMergeP = mergeEnergyData(storeGet("fl4_energy") || [], d.energy, enTombsP);
+    storeSet("fl4_energy", enMergeP.energy);
+    _rDirty.energy = true;
+    if (enMergeP.push) setTimeout(function(){ if (isLoggedIn()) pushPersonal(); }, 0);
+  }
+
   // ── Baby: shared per-entry merge, v329 (see mergeBabyData) ───────────────
   if (d.med_deleted && typeof d.med_deleted === "object") {
     storeSet("fl4_tomb_med", purgeTombs(mergeTombs(getTombs("med"), d.med_deleted)));
@@ -19243,7 +19573,7 @@ function applyPersonal(d) {
   } catch (err) { console.warn("applyPersonal error (sync continues):", err); }
   finally { syncPaused = false; }
   flushSyncRenders({ recipes:_rDirty.recipes, trips:_rDirty.trips, baby:_rDirty.baby, appliances:_rDirty.appliances,
-                     plants:_rDirty.plants, watchlist:_rDirty.watchlist, health:_rDirty.health, projects:_rDirty.projects, golf:_rDirty.golf, list:true, home:true, train:true });
+                     plants:_rDirty.plants, watchlist:_rDirty.watchlist, health:_rDirty.health, projects:_rDirty.projects, golf:_rDirty.golf, energy:_rDirty.energy, list:true, home:true, train:true });
 }
 function setSyncLoginNeeded(on) {
   var banner = document.getElementById("staleDataBanner");
@@ -19347,6 +19677,9 @@ var data = {};
   // Golf (v500) rides the household channel too, as confirmed 03/10/2026.
   data["golf"] = storeGet("fl4_golf") || [];
   data["golf_deleted"] = purgeTombs(getTombs("golf"));
+  // Energy (v536): the heat pump log is household data, shared like golf.
+  data["energy"] = storeGet("fl4_energy") || [];
+  data["energy_deleted"] = purgeTombs(getTombs("energy"));
   lastPushTs = Date.now();
   firebaseFetch(houseUrl("/shared"), { method:"PUT", body:JSON.stringify(data), headers:{"Content-Type":"application/json"} }).then(function(r){ if (r && r.ok) _syncStats.lastHouseholdPush = Date.now(); }).catch(function(){});
   }, 800);
@@ -26151,12 +26484,21 @@ function applyHousehold(data) {
     _rDirty.golf = true;
     if (gfMerge.push) setTimeout(function(){ if (isHouseholdSet()) pushHousehold(); }, 0);
   }
+  // Energy (v536) — whole-record newest-wins, the Golf contract.
+  if (Array.isArray(data["energy"])) {
+    var enTombs = mergeTombs(getTombs("energy"), (data["energy_deleted"] && typeof data["energy_deleted"] === "object") ? data["energy_deleted"] : {});
+    storeSet("fl4_tomb_energy", purgeTombs(enTombs));
+    var enMerge = mergeEnergyData(storeGet("fl4_energy") || [], data["energy"], enTombs);
+    storeSet("fl4_energy", enMerge.energy);
+    _rDirty.energy = true;
+    if (enMerge.push) setTimeout(function(){ if (isHouseholdSet()) pushHousehold(); }, 0);
+  }
   } catch (err) { console.warn("applyHousehold error (sync continues):", err); }
   finally { syncPaused = false; }
   // v375: one batched flush instead of renders scattered through the merge above.
   // No renderTrainView here — the Train view is fed by the personal channel only.
   flushSyncRenders({ recipes:_rDirty.recipes, trips:_rDirty.trips, baby:_rDirty.baby, appliances:_rDirty.appliances,
-                     plants:_rDirty.plants, watchlist:_rDirty.watchlist, health:_rDirty.health, projects:_rDirty.projects, golf:_rDirty.golf, list:true, dots:true, home:true });
+                     plants:_rDirty.plants, watchlist:_rDirty.watchlist, health:_rDirty.health, projects:_rDirty.projects, golf:_rDirty.golf, energy:_rDirty.energy, list:true, dots:true, home:true });
   // Gentle in-app toast if the partner added something while we're using the app
   var _totalNew = 0, _firstLt = null;
   Object.keys(_newFromOther).forEach(function(lt){ _totalNew += _newFromOther[lt]; if(!_firstLt) _firstLt = lt; });
@@ -27950,6 +28292,21 @@ function buildTestSeed() {
         rnd(-3,  c18, "Demo Links", p18, si18, [4,5,4,5,5,4,4,5,6].concat(blank9), "Rain stopped play."),
         rnd(-5,  c9,  "Demo Pitch & Putt", p9, blank9, [3,4,3,2,3,4,3,3,4], "")
       ];
+    })(),
+
+    // Energy (v536): four complete Monday weeks of heat pump figures, so the
+    // summary, the COP and the kWh/day chart all show. Week starts come off
+    // energyMonday, not _tsDay, because a week must start on a Monday.
+    energy:(function(){
+      var m = energyMonday(new Date());
+      var rows = [[4, 58.2, 181.0, 6,  ""], [3, 61.5, 190.3, 5, "Demo: EPH up to 23"],
+                  [2, 52.1, 171.9, 9,  ""], [1, 49.4, 162.0, 10, "Demo: back TRVs to 3.5"]];
+      return rows.map(function(r){
+        var d = new Date(m); d.setDate(d.getDate() - 7 * r[0]);
+        var ts = d.getTime() + 7 * 86400000;
+        return { id:_tsId(), week:energyYmd(d), days:7, usage:r[1], gen:r[2], outdoor:r[3], rate:35.5, note:r[4],
+                 added:ts, updated:ts };
+      });
     })(),
 
     // ── Train / Track ────────────────────────────────────

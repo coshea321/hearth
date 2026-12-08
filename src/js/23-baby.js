@@ -252,12 +252,21 @@ function applyHousehold(data) {
     _rDirty.golf = true;
     if (gfMerge.push) setTimeout(function(){ if (isHouseholdSet()) pushHousehold(); }, 0);
   }
+  // Energy (v536) — whole-record newest-wins, the Golf contract.
+  if (Array.isArray(data["energy"])) {
+    var enTombs = mergeTombs(getTombs("energy"), (data["energy_deleted"] && typeof data["energy_deleted"] === "object") ? data["energy_deleted"] : {});
+    storeSet("fl4_tomb_energy", purgeTombs(enTombs));
+    var enMerge = mergeEnergyData(storeGet("fl4_energy") || [], data["energy"], enTombs);
+    storeSet("fl4_energy", enMerge.energy);
+    _rDirty.energy = true;
+    if (enMerge.push) setTimeout(function(){ if (isHouseholdSet()) pushHousehold(); }, 0);
+  }
   } catch (err) { console.warn("applyHousehold error (sync continues):", err); }
   finally { syncPaused = false; }
   // v375: one batched flush instead of renders scattered through the merge above.
   // No renderTrainView here — the Train view is fed by the personal channel only.
   flushSyncRenders({ recipes:_rDirty.recipes, trips:_rDirty.trips, baby:_rDirty.baby, appliances:_rDirty.appliances,
-                     plants:_rDirty.plants, watchlist:_rDirty.watchlist, health:_rDirty.health, projects:_rDirty.projects, golf:_rDirty.golf, list:true, dots:true, home:true });
+                     plants:_rDirty.plants, watchlist:_rDirty.watchlist, health:_rDirty.health, projects:_rDirty.projects, golf:_rDirty.golf, energy:_rDirty.energy, list:true, dots:true, home:true });
   // Gentle in-app toast if the partner added something while we're using the app
   var _totalNew = 0, _firstLt = null;
   Object.keys(_newFromOther).forEach(function(lt){ _totalNew += _newFromOther[lt]; if(!_firstLt) _firstLt = lt; });

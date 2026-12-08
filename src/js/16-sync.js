@@ -552,6 +552,8 @@ var d = {};
   d.projitems_deleted = purgeTombs(getTombs("projitems"));
   d.golf        = storeGet("fl4_golf") || [];
   d.golf_deleted = purgeTombs(getTombs("golf"));
+  d.energy      = storeGet("fl4_energy") || [];        // v536
+  d.energy_deleted = purgeTombs(getTombs("energy"));
   firebaseFetch(userUrl("/data"), { method:"PUT", body:JSON.stringify(d), headers:{"Content-Type":"application/json"} }).then(function(r){ if (r && r.ok) _syncStats.lastPersonalPush = Date.now(); }).catch(function(){});
   }, 800);
 }
@@ -591,6 +593,8 @@ function flushSyncRenders(dirty) {
   if (dirty.projects && currentSection === "projects" && !_projEditing) safeRender("projects", renderProjects);
   // v500: and again for a half-scored golf round or course.
   if (dirty.golf && currentSection === "golf" && !_golfEditing) safeRender("golf", renderGolf);
+  // v536: Track → Energy, guarded on its form holding a half-typed week.
+  if (dirty.energy && currentSection === "track" && currentTrackView === "energy" && !energyDraftOpen()) safeRender("energy", renderEnergyView);
   // v458: Baby gets the same guard, with a twist — the Log-medicine form is
   // always on screen, so there is no "editor open" flag to test and the dirty
   // check has to be the form's own contents. Without this, another device's
@@ -906,6 +910,16 @@ function applyPersonal(d) {
     if (gfMergeP.push) setTimeout(function(){ if (isLoggedIn()) pushPersonal(); }, 0);
   }
 
+  // ── Energy (v536): whole-record newest-wins, the Golf contract ────────────
+  if (Array.isArray(d.energy)) {
+    var enTombsP = mergeTombs(getTombs("energy"), (d.energy_deleted && typeof d.energy_deleted === "object") ? d.energy_deleted : {});
+    storeSet("fl4_tomb_energy", purgeTombs(enTombsP));
+    var enMergeP = mergeEnergyData(storeGet("fl4_energy") || [], d.energy, enTombsP);
+    storeSet("fl4_energy", enMergeP.energy);
+    _rDirty.energy = true;
+    if (enMergeP.push) setTimeout(function(){ if (isLoggedIn()) pushPersonal(); }, 0);
+  }
+
   // ── Baby: shared per-entry merge, v329 (see mergeBabyData) ───────────────
   if (d.med_deleted && typeof d.med_deleted === "object") {
     storeSet("fl4_tomb_med", purgeTombs(mergeTombs(getTombs("med"), d.med_deleted)));
@@ -935,7 +949,7 @@ function applyPersonal(d) {
   } catch (err) { console.warn("applyPersonal error (sync continues):", err); }
   finally { syncPaused = false; }
   flushSyncRenders({ recipes:_rDirty.recipes, trips:_rDirty.trips, baby:_rDirty.baby, appliances:_rDirty.appliances,
-                     plants:_rDirty.plants, watchlist:_rDirty.watchlist, health:_rDirty.health, projects:_rDirty.projects, golf:_rDirty.golf, list:true, home:true, train:true });
+                     plants:_rDirty.plants, watchlist:_rDirty.watchlist, health:_rDirty.health, projects:_rDirty.projects, golf:_rDirty.golf, energy:_rDirty.energy, list:true, home:true, train:true });
 }
 function setSyncLoginNeeded(on) {
   var banner = document.getElementById("staleDataBanner");
@@ -1039,6 +1053,9 @@ var data = {};
   // Golf (v500) rides the household channel too, as confirmed 03/10/2026.
   data["golf"] = storeGet("fl4_golf") || [];
   data["golf_deleted"] = purgeTombs(getTombs("golf"));
+  // Energy (v536): the heat pump log is household data, shared like golf.
+  data["energy"] = storeGet("fl4_energy") || [];
+  data["energy_deleted"] = purgeTombs(getTombs("energy"));
   lastPushTs = Date.now();
   firebaseFetch(houseUrl("/shared"), { method:"PUT", body:JSON.stringify(data), headers:{"Content-Type":"application/json"} }).then(function(r){ if (r && r.ok) _syncStats.lastHouseholdPush = Date.now(); }).catch(function(){});
   }, 800);

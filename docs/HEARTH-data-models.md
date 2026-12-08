@@ -94,6 +94,9 @@ Track → Log, Medicine, Body and Food record for **Me, My wife or My daughter**
 - Entries made outside the Track views (checklist auto-log, cardio, Recipes → food log) are Me.
 - **Daughter + medicine:** Track → Medicine shows `#trkMedBabyNote` for her, pointing Calpol/Nurofen to Baby → Medicine, because Baby's dose-gap advisories never read `fl4_track_med`. Do NOT copy advisory logic into Track to "fix" this — dosing logic stays in Baby only.
 
+## Energy (`fl4_energy`, v536) — one record per week
+`{id, week:"YYYY-MM-DD" (a Monday), days:1–7, usage, gen, outdoor, rate (c/kWh), note, added, updated}`; optional numbers store `""` when blank. Read through `getEnergy()` (`energyNormalise` coerces Firebase/backup shapes); merged by `mergeEnergyData` (Golf contract). A new field goes in `energyNormalise`, `energySaveForm`/`energyLoadForm`/`energyResetForm`, the list render, and the `buildTestSeed` rows. `rate` is a per-week snapshot by design — never a global setting.
+
 ## Test-build demo data (v407) — add to it when you add a section
 Test builds (any host not on the exact-match `_prodHosts` list — the live `miniature-journey-b9p.pages.dev`, plus the retired `coshea321.github.io` — i.e. every raw.githack PR link and every Cloudflare branch/preview deployment) wipe the `fl4_*` store and reseed a fixed demo household **once per version** — the version string is stored in `fl4_testseed`, so a reload of the same version keeps whatever you were doing, and the next PR's link starts clean. The orange banner is the manual reset.
 

@@ -129,7 +129,7 @@
   <div class="home-content">
 
     <!-- Version label (v526: moved from the bottom of Home to a discreet top-right line) -->
-    <div style="text-align:right;margin:-4px 0 2px;font-size:10px;color:#C8BEA8;font-weight:600;letter-spacing:.4px" id="appVersionLabel">v535 · 28/11/2026</div>
+    <div style="text-align:right;margin:-4px 0 2px;font-size:10px;color:#C8BEA8;font-weight:600;letter-spacing:.4px" id="appVersionLabel">v536 · 08/12/2026</div>
 
     <!-- Greeting -->
     <div class="home-greeting">
@@ -451,6 +451,7 @@
     <button class="tsn-btn" data-tview="medicine">&#x1F48A; Medicine</button>
     <button class="tsn-btn" data-tview="body">&#x2696;&#xFE0F; Body</button>
     <button class="tsn-btn" data-tview="food">&#x1F35C; Food</button>
+    <button class="tsn-btn" data-tview="energy">&#x26A1; Energy</button>
   </div>
   <div id="notesLogView" class="content" style="padding-top:12px;padding-bottom:90px">
     <!-- Quick log input -->
@@ -495,6 +496,33 @@
       <button id="trkMedBtn" style="width:100%;padding:11px 16px;background:#A05A10;border:none;border-radius:9px;color:#fff;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;touch-action:manipulation">Log</button>
     </div>
     <div id="trkMedList"></div>
+  </div>
+
+  <!-- TRACK ENERGY (v536) - weekly heat pump log, shared household store fl4_energy.
+       Figures are copied by hand from the Samsung controller; rendered by renderEnergyView. -->
+  <div id="energyView" class="content" style="padding-top:12px;display:none;padding-bottom:90px">
+    <div id="enFormCard" style="padding:0 12px;margin-bottom:12px">
+      <div style="font-size:12px;color:#8A6A40;margin-bottom:8px;line-height:1.4">From the heat pump controller: &#x2699; &rarr; Energy &rarr; the weekly <b>Consumption</b> (usage) and <b>Generation</b> totals.</div>
+      <div style="display:flex;gap:8px;margin-bottom:6px">
+        <label style="display:block;flex:1;min-width:0;font-size:11px;font-weight:700;color:#8A6A40">Week starting<input id="enWeek" type="date" style="width:100%;border:2px solid #E0D0B0;border-radius:9px;padding:10px 12px;font-family:inherit;font-size:15px;outline:none;background:#FDFAF3;color:#2A2010;box-sizing:border-box;margin-top:3px"></label>
+        <label style="display:block;flex:0 0 72px;min-width:0;font-size:11px;font-weight:700;color:#8A6A40">Days<input id="enDays" type="number" min="1" max="7" inputmode="numeric" style="width:100%;border:2px solid #E0D0B0;border-radius:9px;padding:10px 12px;font-family:inherit;font-size:15px;outline:none;background:#FDFAF3;color:#2A2010;box-sizing:border-box;margin-top:3px"></label>
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:6px">
+        <label style="display:block;flex:1;min-width:0;font-size:11px;font-weight:700;color:#8A6A40">Usage kWh<input id="enUsage" type="text" inputmode="decimal" placeholder="e.g. 52.1" autocomplete="off" style="width:100%;border:2px solid #E0D0B0;border-radius:9px;padding:10px 12px;font-family:inherit;font-size:15px;outline:none;background:#FDFAF3;color:#2A2010;box-sizing:border-box;margin-top:3px"></label>
+        <label style="display:block;flex:1;min-width:0;font-size:11px;font-weight:700;color:#8A6A40">Generated kWh<input id="enGen" type="text" inputmode="decimal" placeholder="optional" autocomplete="off" style="width:100%;border:2px solid #E0D0B0;border-radius:9px;padding:10px 12px;font-family:inherit;font-size:15px;outline:none;background:#FDFAF3;color:#2A2010;box-sizing:border-box;margin-top:3px"></label>
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:6px">
+        <label style="display:block;flex:1;min-width:0;font-size:11px;font-weight:700;color:#8A6A40">Avg outdoor &deg;C<input id="enOutdoor" type="text" inputmode="decimal" placeholder="optional" autocomplete="off" style="width:100%;border:2px solid #E0D0B0;border-radius:9px;padding:10px 12px;font-family:inherit;font-size:15px;outline:none;background:#FDFAF3;color:#2A2010;box-sizing:border-box;margin-top:3px"></label>
+        <label style="display:block;flex:1;min-width:0;font-size:11px;font-weight:700;color:#8A6A40">Rate c/kWh<input id="enRate" type="text" inputmode="decimal" placeholder="from your bill" autocomplete="off" style="width:100%;border:2px solid #E0D0B0;border-radius:9px;padding:10px 12px;font-family:inherit;font-size:15px;outline:none;background:#FDFAF3;color:#2A2010;box-sizing:border-box;margin-top:3px"></label>
+      </div>
+        <label style="margin-bottom:8px;display:block;flex:1;min-width:0;font-size:11px;font-weight:700;color:#8A6A40">Note<input id="enNote" type="text" placeholder="e.g. EPH 23, back TRVs 3.5" autocomplete="off" style="width:100%;border:2px solid #E0D0B0;border-radius:9px;padding:10px 12px;font-family:inherit;font-size:15px;outline:none;background:#FDFAF3;color:#2A2010;box-sizing:border-box;margin-top:3px"></label>
+      <div style="display:flex;gap:8px">
+        <button id="enSaveBtn" style="flex:1;padding:11px 16px;background:#A05A10;border:none;border-radius:9px;color:#fff;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;touch-action:manipulation">Save week</button>
+        <button id="enCancelBtn" style="display:none;padding:11px 16px;background:#F0EDE8;border:none;border-radius:9px;color:#7A5A30;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;touch-action:manipulation">Cancel</button>
+      </div>
+    </div>
+    <div id="enSummary"></div>
+    <div id="enList"></div>
   </div>
 
   <!-- FOOD JOURNAL -->
@@ -1196,6 +1224,7 @@
 <!--@include js/12-recipes-print-import.js-->
 <!--@include js/13-history-notes-actionlog.js-->
 <!--@include js/14-food-journal.js-->
+<!--@include js/14b-energy.js-->
 <!--@include js/15-track-settings-backup.js-->
 <!--@include js/16-sync.js-->
 <!--@include js/17-familylog-nav.js-->

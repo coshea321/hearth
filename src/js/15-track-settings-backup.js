@@ -15,7 +15,8 @@ var TRACK_VIEWS = {
   log:      { div: "notesLogView",      render: function(){ renderLogView();      } },
   medicine: { div: "notesMedicineView", render: function(){ renderTrackMedicine(); } },
   food:     { div: "notesFoodView",     render: function(){ renderFoodView();     } },
-  body:     { div: "trainBodyView",     render: function(){ renderBodyView();     } }
+  body:     { div: "trainBodyView",     render: function(){ renderBodyView();     } },
+  energy:   { div: "energyView",        render: function(){ renderEnergyView();   } }  // v536
 };
 
 function renderTrackView() {
@@ -345,6 +346,7 @@ function buildExportPayload() {
     health:storeGet("fl4_health")||[],
     projects:storeGet("fl4_projects")||[],
     golf:storeGet("fl4_golf")||[],
+    energy:storeGet("fl4_energy")||[],
     pullup:pullupState(),
     cal_goal:storeGet("fl4_cal_goal")||2000,
     cal_goal_ts:+storeGet("fl4_cal_goal_ts")||0,
@@ -538,7 +540,7 @@ function importBackupData(data) {
   // importedSummary; a restore that silently reports nothing reads as a broken
   // backup file, which is the worst thing a backup can do.
   var imported={lists:0,recipes:0,trips:0,notes:0,food:0,meals:0,plants:0,
-                watchlist:0,inventory:0,health:0,projects:0,golf:0,pullup:0,logEntries:0,medEntries:0,workouts:0,baby:0,
+                watchlist:0,inventory:0,health:0,projects:0,golf:0,energy:0,pullup:0,logEntries:0,medEntries:0,workouts:0,baby:0,
                 // v462: records the file held that were deliberately NOT restored
                 // because they are deleted medical data. Counted separately and
                 // kept OUT of IMPORT_LABELS on purpose -- it is not a record type,
@@ -805,6 +807,21 @@ function importBackupData(data) {
       imported.golf=newGf.length;
     }
   }
+  // Energy (v536): additive, the Golf restore shape.
+  if(Array.isArray(data.energy)){
+    var en2=getEnergy(),enIds={};en2.forEach(function(m){enIds[m.id]=true;});
+    var newEn=data.energy.filter(function(m){return m&&typeof m==="object"&&m.id!=null&&!enIds[m.id];});
+    if(newEn.length){
+      var enTombsR=getTombs("energy"), enChanged=false;
+      newEn.forEach(function(r){
+        r.updated=Date.now();
+        if(enTombsR[r.id]!==undefined){ delete enTombsR[r.id]; enChanged=true; }
+      });
+      if(enChanged) storeSet("fl4_tomb_energy", enTombsR);
+      storeSet("fl4_energy", en2.concat(newEn));
+      imported.energy=newEn.length;
+    }
+  }
   // Meal plan: same newest-wins-per-day merge as sync, so restoring an old
   // backup can never clobber a newer week plan.
   if(Array.isArray(data.mealplan)){
@@ -877,6 +894,7 @@ var IMPORT_LABELS = [
   ["health",     "health record",  "health records"],
   ["projects",   "project",        "projects"],
   ["golf",       "golf record",    "golf records"],
+  ["energy",     "energy week",    "energy weeks"],
   ["pullup",     "pull-up set",    "pull-up sets"],
   ["logEntries", "log entry",      "log entries"],
   ["medEntries", "medicine entry", "medicine entries"],
@@ -920,7 +938,7 @@ document.getElementById("importFile").addEventListener("change", function(e) {
       // Track is not one of its branches (it is fed per sub-view), so the
       // active Track tab is refreshed explicitly beside it.
       flushSyncRenders({ recipes:true, trips:true, baby:true, appliances:true,
-                         plants:true, watchlist:true, health:true, golf:true, list:true, dots:true,
+                         plants:true, watchlist:true, health:true, golf:true, energy:true, list:true, dots:true,
                          home:true, train:true });
       if (currentSection === "track" && typeof renderTrackView === "function") renderTrackView();
       pushPersonal(); if (typeof isHouseholdSet === "function" && isHouseholdSet()) pushHousehold();
