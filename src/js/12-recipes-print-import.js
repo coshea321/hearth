@@ -1077,6 +1077,19 @@ function renderItemSheetTags() {
 // Snooze map is device-local + transient (NOT exported/synced).
 var SUGG_SNOOZE_KEY = "fl4_sugg_snooze";
 function suggSnoozeMap(){ var m = storeGet(SUGG_SNOOZE_KEY); return (m && typeof m==="object") ? m : {}; }
+// Hidden recipe tags (v537), per list: device-local view state like
+// fl4_catOpen_* — NOT exported/synced. Tags no longer on any item in the list
+// are pruned on read, so the same recipe added again later starts visible.
+function recipeHideGet(){
+  var k = "fl4_recipeHide_" + currentList, a = storeGet(k);
+  if (!Array.isArray(a) || !a.length) return [];
+  var live = {};
+  getItems().forEach(function(it){ if (it && it.recipe && !it.done) live[it.recipe] = true; });
+  var kept = a.filter(function(t){ return live[t]; });
+  if (kept.length !== a.length) storeSet(k, kept);
+  return kept;
+}
+function recipeHideSet(a){ storeSet("fl4_recipeHide_" + currentList, a); }
 function suggSnooze(name){ var m = suggSnoozeMap(); m[String(name).toLowerCase()] = Date.now() + 14*24*3600*1000; storeSet(SUGG_SNOOZE_KEY, m); }
 function medianGapDays(dates){
   if (!Array.isArray(dates) || dates.length < 2) return null;
@@ -1203,6 +1216,21 @@ function renderList() {
   var lt = LIST_TYPES[currentList];
   var active=[], done=[];
   for (var i=0;i<items.length;i++){ (items[i].done?done:active).push(items[i]); }
+  // Hide recipe items (v537): per-recipe Hide/Show on each recipe banner, plus
+  // a Hide-all row at 2+ recipes. Device-local view state, like a collapsed
+  // category — never synced or exported. Banner counts come from the full
+  // active list; hidden items drop out of the header/tab/category counts.
+  // Search ignores hiding so a hidden item can always be found.
+  var _rhAll = recipeHideGet();
+  var _recipeTags = {};
+  active.forEach(function(it){ if (it && it.recipe) _recipeTags[it.recipe] = (_recipeTags[it.recipe]||0)+1; });
+  var _rhHidden = 0;
+  if (_rhAll.length && !_listSearchQuery) {
+    active = active.filter(function(it){
+      if (it && it.recipe && _rhAll.indexOf(it.recipe) !== -1) { _rhHidden++; return false; }
+      return true;
+    });
+  }
   // Find names that appear more than once across ALL items (active + done)
   var _nameCounts = {}, _dupNames = {};
   items.forEach(function(it){
@@ -1308,15 +1336,25 @@ function renderList() {
     html += "<button id='recentFilterChip' style='border:1.5px solid " + (_rOn?"#2D6B8A":"#D8D0C0") + ";background:" + (_rOn?"#2D6B8A":"#fff") + ";color:" + (_rOn?"#fff":"#5A6455") + ";border-radius:13px;padding:4px 12px;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer'>&#x1F552; Recent (" + _recentCount + ")</button>";
     html += "</div>";
   }
-  // Recipe-tag banner: if any active items carry a recipe tag, offer one-tap clear
-  var _recipeTags = {};
-  active.forEach(function(it){ if (it && it.recipe) _recipeTags[it.recipe] = (_recipeTags[it.recipe]||0)+1; });
+  // Recipe-tag banner: if any active items carry a recipe tag, offer one-tap
+  // clear, and (v537) Hide/Show for that recipe's items. _recipeTags is
+  // counted above, before hidden items are filtered out.
   var _rtKeys = Object.keys(_recipeTags);
   if (_rtKeys.length) {
+    if (_rtKeys.length >= 2 && !_listSearchQuery) {
+      var _rhEvery = _rtKeys.every(function(t){ return _rhAll.indexOf(t) !== -1; });
+      html += "<div style='display:flex;align-items:center;gap:8px;margin-bottom:8px'>" +
+        "<span style='flex:1;font-size:12px;color:#6A3CB0;font-weight:600'>" + (_rhHidden ? _rhHidden + " recipe item" + (_rhHidden!==1?"s":"") + " hidden" : "Recipe items") + "</span>" +
+        "<button class='recipe-hideall-btn' data-on='" + (_rhEvery?"1":"0") + "' style='border:1.5px solid #6A3CB0;background:#fff;color:#6A3CB0;border-radius:7px;padding:6px 12px;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer'>" + (_rhEvery ? "Show all recipe items" : "Hide all recipe items") + "</button>" +
+        "</div>";
+    }
     _rtKeys.forEach(function(tag){
-      html += "<div class='recipe-banner' data-recipe='" + esc(tag).replace(/'/g,"&#39;") + "' style='display:flex;align-items:center;gap:8px;background:#F0E8FA;border:1px solid #D8C8F0;border-radius:10px;padding:8px 12px;margin-bottom:8px'>" +
-        "<span style='flex:1;font-size:13px;color:#6A3CB0;font-weight:600'>&#x1F37D; " + esc(tag) + " &middot; " + _recipeTags[tag] + " item" + (_recipeTags[tag]!==1?"s":"") + "</span>" +
-        "<button class='recipe-clear-btn' data-recipe='" + esc(tag).replace(/'/g,"&#39;") + "' style='border:none;background:#6A3CB0;color:#fff;border-radius:7px;padding:6px 12px;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer'>Clear all</button>" +
+      var _tagAttr = esc(tag).replace(/'/g,"&#39;");
+      var _isHid = !_listSearchQuery && _rhAll.indexOf(tag) !== -1;
+      html += "<div class='recipe-banner' data-recipe='" + _tagAttr + "' style='display:flex;align-items:center;gap:8px;background:#F0E8FA;border:1px solid #D8C8F0;border-radius:10px;padding:8px 12px;margin-bottom:8px" + (_isHid?";opacity:.75":"") + "'>" +
+        "<span style='flex:1;font-size:13px;color:#6A3CB0;font-weight:600'>&#x1F37D; " + esc(tag) + " &middot; " + _recipeTags[tag] + " " + (_isHid ? "hidden" : "item" + (_recipeTags[tag]!==1?"s":"")) + "</span>" +
+        (_listSearchQuery ? "" : "<button class='recipe-hide-btn' data-recipe='" + _tagAttr + "' style='border:1.5px solid #6A3CB0;background:#fff;color:#6A3CB0;border-radius:7px;padding:6px 12px;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer'>" + (_isHid ? "Show" : "Hide") + "</button>") +
+        "<button class='recipe-clear-btn' data-recipe='" + _tagAttr + "' style='border:none;background:#6A3CB0;color:#fff;border-radius:7px;padding:6px 12px;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer'>Clear all</button>" +
         "</div>";
     });
   }
@@ -1393,6 +1431,19 @@ function renderList() {
   if (_todayChip) _todayChip.addEventListener("click", function(){ _todayFilter = !_todayFilter; renderList(); });
   var _recentChip = document.getElementById("recentFilterChip");
   if (_recentChip) _recentChip.addEventListener("click", function(){ _recentFilter = !_recentFilter; renderList(); });
+  elListC.querySelectorAll(".recipe-hide-btn").forEach(function(btn){
+    btn.addEventListener("click", function(e){
+      e.stopPropagation();
+      var tag = btn.dataset.recipe, hid = recipeHideGet(), at = hid.indexOf(tag);
+      if (at === -1) hid.push(tag); else hid.splice(at, 1);
+      recipeHideSet(hid); renderList();
+    });
+  });
+  var _rhAllBtn = elListC.querySelector(".recipe-hideall-btn");
+  if (_rhAllBtn) _rhAllBtn.addEventListener("click", function(e){
+    e.stopPropagation();
+    recipeHideSet(_rhAllBtn.dataset.on === "1" ? [] : _rtKeys.slice()); renderList();
+  });
   elListC.querySelectorAll(".recipe-clear-btn").forEach(function(btn){
     btn.addEventListener("click", function(e){
       e.stopPropagation();
