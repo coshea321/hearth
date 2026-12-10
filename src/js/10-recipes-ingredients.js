@@ -646,6 +646,10 @@ function addRecipeToGroceries(recipe, mult, quiet) {
   // v368: a groceryName saved on the ingredient wins over the derived name.
   var names = ings.map(function(ing){ return recipeGroceryName(ing); });
   if (!tag || !names.length) { if (!quiet) toast("No ingredients to add"); return null; }
+  // v537 (Codex on #316): adding a recipe on purpose always shows it, even if
+  // its tag is still in the device-local hidden list from an earlier round.
+  var _rh = storeGet("fl4_recipeHide_grocery");
+  if (Array.isArray(_rh) && _rh.indexOf(tag) !== -1) storeSet("fl4_recipeHide_grocery", _rh.filter(function(t){ return t !== tag; }));
 
   var d = loadListData("grocery");
   var items = d.items;
