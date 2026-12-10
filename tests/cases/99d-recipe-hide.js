@@ -65,6 +65,13 @@ module.exports = {
       renderList();
       ok('stale tag pruned from storage', JSON.stringify(storeGet('fl4_recipeHide_grocery')) === '[]', localStorage.getItem('fl4_recipeHide_grocery'));
 
+      // Codex on #316: a hidden recipe whose items were all ticked while the
+      // list was off-screen (so never pruned) shows again when re-added.
+      listData.grocery.items.forEach(function(x){ if (x.recipe === 'Cups') x.done = true; });
+      storeSet('fl4_recipeHide_grocery', ['Cups']);
+      addRecipeToGroceries({ name: 'Cups', ingredients: [{ name: 'Raspberries' }, { name: 'Coconut oil' }] }, 1, true);
+      ok('re-adding a recipe un-hides it', JSON.stringify(storeGet('fl4_recipeHide_grocery')) === '[]', localStorage.getItem('fl4_recipeHide_grocery'));
+
       localStorage.removeItem('fl4_recipeHide_grocery');
       _listSearchQuery = savedSearch;
       return {pass:pass, fail:fail};
