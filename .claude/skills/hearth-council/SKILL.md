@@ -30,7 +30,7 @@ ones. Each expert produces:
    and a tablet.
 2. **Healthcare & wellness designer** (physio + paediatric dosing safety) —
    anything touching the Baby section, medicine logging, dose calculation,
-   or Train/physio flows. The CLAUDE.md dosing rules are NON-NEGOTIABLE
+   or Train/physio flows. The AGENTS.md dosing rules are NON-NEGOTIABLE
    constraints, not review topics: confirmed strengths only, round down,
    10ml cap, Nurofen under-5kg block, working always shown, "logged" /
    "check the leaflet" wording, advisories never block logging.

@@ -140,7 +140,7 @@ else
 fi
 
 # --- 5. Dosing literal pins ------------------------------------------------
-# "Never silently change strengths or formulas" (CLAUDE.md), made mechanical.
+# "Never silently change strengths or formulas" (AGENTS.md), made mechanical.
 # Any PR touching these goes red until the greps are deliberately updated.
 dose_pin() { # <count-expr> <label>
   [ "$1" = "1" ] && ok "dosing pin: $2" || err "$2 changed unexpectedly"
@@ -155,7 +155,7 @@ dose_pin "$(grep -cF 'Math.floor((w*mgkg*5/mg5)*4)/4' index.html)" "dose formula
 # INFORMATIONAL ONLY: the dosing code lives in its own source file, so a PR
 # that touches it says so in every Checks block. The pins above still guard it.
 if ! git diff --quiet "$BASE_REF" -- src/js/24-medicine.js 2>/dev/null; then
-  echo "  note this change touches src/js/24-medicine.js (medicine dosing) — safety-sensitive, see CLAUDE.md"
+  echo "  note this change touches src/js/24-medicine.js (medicine dosing) — safety-sensitive, see AGENTS.md"
 fi
 
 # --- 6. Duplicate top-level function names ---------------------------------
@@ -210,7 +210,7 @@ echo "  note $(grep -c '</script>' index.html) literal </script> and $(grep -c '
 # Adding one: append "<file>|<literal string>|<what to do>" to the list, and
 # strike the item through in the backlog when it ships.
 PIGGYBACK="index.html|Track hosts Log/Food/Body|add Medicine — it has been a Track sub-tab since v380
-HEARTH-notes.md|~12,100 lines|delete the size parenthetical; CLAUDE.md says this file quotes no size
+HEARTH-notes.md|~12,100 lines|delete the size parenthetical; AGENTS.md says this file quotes no size
 functions/api/alexa.js|Alexa, tell Hearth to add|the Alexa skill spoken name is family hub since 16/11/2026 — change Hearth in that header comment"
 while IFS='|' read -r pf ps pmsg; do
   [ -z "$pf" ] && continue
