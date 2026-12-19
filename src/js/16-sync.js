@@ -554,6 +554,8 @@ var d = {};
   d.golf_deleted = purgeTombs(getTombs("golf"));
   d.energy      = storeGet("fl4_energy") || [];        // v536
   d.energy_deleted = purgeTombs(getTombs("energy"));
+  d.pantry      = storeGet("fl4_pantry") || [];        // v538
+  d.pantry_deleted = purgeTombs(getTombs("pantry"));
   firebaseFetch(userUrl("/data"), { method:"PUT", body:JSON.stringify(d), headers:{"Content-Type":"application/json"} }).then(function(r){ if (r && r.ok) _syncStats.lastPersonalPush = Date.now(); }).catch(function(){});
   }, 800);
 }
@@ -920,6 +922,18 @@ function applyPersonal(d) {
     if (enMergeP.push) setTimeout(function(){ if (isLoggedIn()) pushPersonal(); }, 0);
   }
 
+  // ── Pantry (v538): whole-record newest-wins, the Energy contract ──────────
+  // Pantry is a Recipes view, so it repaints through the recipes flag (whose
+  // flush is already guarded on _recipeEditing — set while its editor is open).
+  if (Array.isArray(d.pantry)) {
+    var pnTombsP = mergeTombs(getTombs("pantry"), (d.pantry_deleted && typeof d.pantry_deleted === "object") ? d.pantry_deleted : {});
+    storeSet("fl4_tomb_pantry", purgeTombs(pnTombsP));
+    var pnMergeP = mergePantryData(storeGet("fl4_pantry") || [], d.pantry, pnTombsP);
+    storeSet("fl4_pantry", pnMergeP.pantry);
+    _rDirty.recipes = true;
+    if (pnMergeP.push) setTimeout(function(){ if (isLoggedIn()) pushPersonal(); }, 0);
+  }
+
   // ── Baby: shared per-entry merge, v329 (see mergeBabyData) ───────────────
   if (d.med_deleted && typeof d.med_deleted === "object") {
     storeSet("fl4_tomb_med", purgeTombs(mergeTombs(getTombs("med"), d.med_deleted)));
@@ -1056,6 +1070,9 @@ var data = {};
   // Energy (v536): the heat pump log is household data, shared like golf.
   data["energy"] = storeGet("fl4_energy") || [];
   data["energy_deleted"] = purgeTombs(getTombs("energy"));
+  // Pantry (v538): what is in the house is household data, shared like energy.
+  data["pantry"] = storeGet("fl4_pantry") || [];
+  data["pantry_deleted"] = purgeTombs(getTombs("pantry"));
   lastPushTs = Date.now();
   firebaseFetch(houseUrl("/shared"), { method:"PUT", body:JSON.stringify(data), headers:{"Content-Type":"application/json"} }).then(function(r){ if (r && r.ok) _syncStats.lastHouseholdPush = Date.now(); }).catch(function(){});
   }, 800);

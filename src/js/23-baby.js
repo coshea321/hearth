@@ -261,6 +261,16 @@ function applyHousehold(data) {
     _rDirty.energy = true;
     if (enMerge.push) setTimeout(function(){ if (isHouseholdSet()) pushHousehold(); }, 0);
   }
+  // Pantry (v538) — whole-record newest-wins, the Energy contract; repaints
+  // through the recipes flag because Pantry is a Recipes view.
+  if (Array.isArray(data["pantry"])) {
+    var pnTombs = mergeTombs(getTombs("pantry"), (data["pantry_deleted"] && typeof data["pantry_deleted"] === "object") ? data["pantry_deleted"] : {});
+    storeSet("fl4_tomb_pantry", purgeTombs(pnTombs));
+    var pnMerge = mergePantryData(storeGet("fl4_pantry") || [], data["pantry"], pnTombs);
+    storeSet("fl4_pantry", pnMerge.pantry);
+    _rDirty.recipes = true;
+    if (pnMerge.push) setTimeout(function(){ if (isHouseholdSet()) pushHousehold(); }, 0);
+  }
   } catch (err) { console.warn("applyHousehold error (sync continues):", err); }
   finally { syncPaused = false; }
   // v375: one batched flush instead of renders scattered through the merge above.

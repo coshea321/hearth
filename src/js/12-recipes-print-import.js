@@ -127,6 +127,7 @@ function renderRecipeDetail() {
     (r.method ? "<div style='font-size:12px;font-weight:700;color:#8A7A5A;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px'>Method</div><div id='rcpMethodBody' style='font-size:15px;color:#2A2010;line-height:1.6;margin-bottom:18px'>" + formatMethod(r.method) + "</div>" : "") +
     (r.notes ? "<div style='font-size:12px;font-weight:700;color:#8A7A5A;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px'>Notes</div><div style='font-size:14px;color:#6A5A40;line-height:1.6;margin-bottom:18px'>" + esc(r.notes) + "</div>" : "") +
     (applianceLinkUrl(r.url) ? "<div style='font-size:12px;font-weight:700;color:#8A7A5A;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px'>Source</div><a href='" + esc(applianceLinkUrl(r.url)) + "' target='_blank' rel='noopener noreferrer' style='display:inline-block;font-size:14px;color:#B5651D;font-weight:600;word-break:break-all;margin-bottom:18px'>&#x1F517; " + esc(r.url) + "</a>" : "") +
+    pantryCoverageLine(r) +
     "<button id='recipeToGroceryBtn' style='width:100%;box-sizing:border-box;padding:12px;margin-top:8px;border:none;background:#2D6B35;color:#fff;border-radius:10px;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer'>&#x1F6D2; Add to grocery list&hellip;</button>" +
     "<button id='recipeToFoodBtn' style='width:100%;box-sizing:border-box;padding:12px;margin-top:8px;border:none;background:#A05A10;color:#fff;border-radius:10px;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer'>&#x1F373; Log to food journal&hellip;</button>" +
     "<div style='display:flex;gap:8px;margin-top:8px'>" +
@@ -229,6 +230,17 @@ function renderRecipeDetail() {
   document.getElementById("recipeEditBtn").addEventListener("click", function(){ openRecipeEditor(r.id); });
 }
 
+// v538: one quiet line above the grocery button — only once the pantry has
+// anything in it, so a household not using Pantry sees no change.
+function pantryCoverageLine(r) {
+  var list = getPantry();
+  if (!list.length) return "";
+  var c = pantryRecipeCoverage(r, list);
+  if (!c.total) return "";
+  return "<div style='font-size:13px;color:#4A6A3A;font-weight:600;margin:4px 0 2px'>&#x1F96B; You have " + c.have + " of " + c.total +
+    " ingredient" + (c.total !== 1 ? "s" : "") + " in the pantry</div>";
+}
+
 // ── "Add to grocery list" review screen (v368) ─────────────────────────────
 // Cathal's ask: tick which ingredients actually go on the list, and rename one
 // before it goes, with the new name remembered for next time. Both choices are
@@ -244,6 +256,7 @@ function openGroceryPicker(id, mult) {
   if (!r) { _recipeView = "list"; renderRecipes(); return; }
   var m = (typeof mult === "number" && mult > 0) ? mult : 1;
   var rows = [], names = {}, take = {};
+  var pantry = getPantry();   // v538
   (r.ingredients || []).forEach(function(ing, i){
     if (!ing) return;
     if (isHeaderIng(ing)) { rows.push({ i: i, header: true, label: headerLabel(ing) }); return; }
@@ -251,9 +264,14 @@ function openGroceryPicker(id, mult) {
     var eff = rescueIngredientMeasure(ing);
     var sp = splitGroceryName(eff.name, eff.amount != null);
     var def = recipeGroceryName({ name: eff.name, amount: eff.amount }, sp);   // derived name, ignoring any override
-    rows.push({ i: i, header: false, def: def, line: ingredientToLine(eff), amt: groceryAmtLabel(eff, m, sp) });
+    // v538 Pantry: an ingredient the pantry has In stock starts UNTICKED, and
+    // says which pantry item it matched. Leaving it unticked does NOT save it
+    // as noBuy (applyGroceryPick) — in stock is true now, not forever.
+    var pm = pantryForIngredient(ing, pantry);
+    rows.push({ i: i, header: false, def: def, line: ingredientToLine(eff), amt: groceryAmtLabel(eff, m, sp),
+                pName: pm ? pm.name : "", pStatus: pm ? pm.status : "" });
     names[i] = String(ing.groceryName || "").trim() || def;
-    take[i] = !ing.noBuy;
+    take[i] = !ing.noBuy && !(pm && pm.status === "in");
   });
   // `updated` is remembered so a partner's edit landing mid-review can't be
   // overwritten by preferences written against the pre-edit ingredient list
@@ -311,6 +329,8 @@ function renderGroceryPick() {
             (row.amt ? "<span style='font-size:13px;font-weight:700;color:#2D6B35;white-space:nowrap'>" + esc(row.amt) + "</span>" : "") +
           "</div>" +
           "<div style='font-size:11px;color:#9A8A6A;margin-top:3px'>" + esc(row.line) + "</div>" +
+          (row.pStatus ? "<div style='font-size:11px;font-weight:700;margin-top:2px;color:" + pantryStatusMeta(row.pStatus).color + "'>&#x1F96B; " +
+            pantryStatusMeta(row.pStatus).label + " in the pantry" + (groceryNameKey(row.pName) !== groceryNameKey(row.def) ? ": " + esc(row.pName) : "") + "</div>" : "") +
         "</div>" +
       "</div>";
   });
@@ -396,7 +416,7 @@ function applyGroceryPick() {
     return;
   }
   var ings = r.ingredients || [];
-  var changed = false;
+  var changed = false, skip = {};
   st.rows.forEach(function(row){
     if (row.header) return;
     var ing = ings[row.i];
@@ -410,6 +430,8 @@ function applyGroceryPick() {
       changed = true;
     }
     var take = !!st.take[row.i];
+    // v538: an in-stock row left unticked is skipped for this add only.
+    if (!take && row.pStatus === "in" && !ing.noBuy) { skip[row.i] = true; return; }
     if (take === !!ing.noBuy) {
       if (take) delete ing.noBuy; else ing.noBuy = true;
       changed = true;
@@ -423,7 +445,7 @@ function applyGroceryPick() {
   var mult = st.mult;
   _grocPickState = null;
   _recipeEditing = false;
-  addRecipeToGroceries(r, mult);
+  addRecipeToGroceries(r, mult, false, skip);
   _recipeView = "detail";
   renderRecipeDetail();
 }

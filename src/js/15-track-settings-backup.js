@@ -315,6 +315,7 @@ function buildExportPayload() {
   //  projects (Projects section, v499 — each project carries its typed items
   //   (tasks, quotes, costs, contacts, links) inside the record, so one key
   //   covers them; links are links, never files).
+  //  pantry (Recipes › Pantry, v538 — name, location, status, note per item).
   //  pullup (Train › Pull-up Plan, v482 — the ticks, the Week 4 test result
   //   and which sessions were saved to History; export/backup only, not synced).
   //  NOT exported (intentional — UI/transient state only): fl4_catOpen_*,
@@ -347,6 +348,7 @@ function buildExportPayload() {
     projects:storeGet("fl4_projects")||[],
     golf:storeGet("fl4_golf")||[],
     energy:storeGet("fl4_energy")||[],
+    pantry:storeGet("fl4_pantry")||[],
     pullup:pullupState(),
     cal_goal:storeGet("fl4_cal_goal")||2000,
     cal_goal_ts:+storeGet("fl4_cal_goal_ts")||0,
@@ -540,7 +542,7 @@ function importBackupData(data) {
   // importedSummary; a restore that silently reports nothing reads as a broken
   // backup file, which is the worst thing a backup can do.
   var imported={lists:0,recipes:0,trips:0,notes:0,food:0,meals:0,plants:0,
-                watchlist:0,inventory:0,health:0,projects:0,golf:0,energy:0,pullup:0,logEntries:0,medEntries:0,workouts:0,baby:0,
+                watchlist:0,inventory:0,health:0,projects:0,golf:0,energy:0,pantry:0,pullup:0,logEntries:0,medEntries:0,workouts:0,baby:0,
                 // v462: records the file held that were deliberately NOT restored
                 // because they are deleted medical data. Counted separately and
                 // kept OUT of IMPORT_LABELS on purpose -- it is not a record type,
@@ -822,6 +824,21 @@ function importBackupData(data) {
       imported.energy=newEn.length;
     }
   }
+  // Pantry (v538): additive, the Energy restore shape.
+  if(Array.isArray(data.pantry)){
+    var pn2=getPantry(),pnIds={};pn2.forEach(function(m){pnIds[m.id]=true;});
+    var newPn=data.pantry.filter(function(m){return m&&typeof m==="object"&&m.id!=null&&!pnIds[m.id];});
+    if(newPn.length){
+      var pnTombsR=getTombs("pantry"), pnChanged=false;
+      newPn.forEach(function(r){
+        r.updated=Date.now();
+        if(pnTombsR[r.id]!==undefined){ delete pnTombsR[r.id]; pnChanged=true; }
+      });
+      if(pnChanged) storeSet("fl4_tomb_pantry", pnTombsR);
+      storeSet("fl4_pantry", pn2.concat(newPn));
+      imported.pantry=newPn.length;
+    }
+  }
   // Meal plan: same newest-wins-per-day merge as sync, so restoring an old
   // backup can never clobber a newer week plan.
   if(Array.isArray(data.mealplan)){
@@ -895,6 +912,7 @@ var IMPORT_LABELS = [
   ["projects",   "project",        "projects"],
   ["golf",       "golf record",    "golf records"],
   ["energy",     "energy week",    "energy weeks"],
+  ["pantry",     "pantry item",    "pantry items"],
   ["pullup",     "pull-up set",    "pull-up sets"],
   ["logEntries", "log entry",      "log entries"],
   ["medEntries", "medicine entry", "medicine entries"],
