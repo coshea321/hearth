@@ -632,20 +632,39 @@ function importLineAmount(line, sp) {
 // quiet (v317, optional): suppress the toast and skip nothing else — the
 // week-planner batch caller shows one combined toast instead. Returns
 // {added, tagged} counts (null when there was nothing to add).
-function addRecipeToGroceries(recipe, mult, quiet) {
+function addRecipeToGroceries(recipe, mult, quiet, skip) {
   if (!recipe) return null;
   var m = (typeof mult === "number" && mult > 0) ? mult : 1;
   var tag = (recipe.name || "").trim();
+  // v538 Pantry: `skip` leaves lines out for THIS add only — never written to
+  // the recipe the way noBuy is, because "in stock" changes and "never buy"
+  // doesn't. Either an object of ingredient indexes (the review screen's
+  // unticked in-stock rows) or "pantry" (the week add: skip anything the
+  // pantry has In stock). The count comes back as `pantry`.
+  var _pantryList = skip === "pantry" && typeof getPantry === "function" ? getPantry() : null;
+  var skipped = 0;
   // noBuy (v368): a line ticked off in the review screen as something you
   // never shop for is skipped on EVERY path — the single-recipe add, the week
   // planner and the roll-over banner all come through here.
-  var ings = (recipe.ingredients || []).filter(function(ing){ return ing && ing.name && String(ing.name).trim() && !isHeaderIng(ing) && !ing.noBuy; }).map(rescueIngredientMeasure);
+  var ings = (recipe.ingredients || []).filter(function(ing, idx){
+    if (!(ing && ing.name && String(ing.name).trim() && !isHeaderIng(ing) && !ing.noBuy)) return false;
+    if (skip && typeof skip === "object" && skip[idx]) { skipped++; return false; }
+    if (_pantryList) { var _pm = pantryForIngredient(ing, _pantryList); if (_pm && _pm.status === "in") { skipped++; return false; } }
+    return true;
+  }).map(rescueIngredientMeasure);
   // v363: names are cleaned here, not at the call site, so the saved chip
   // below stores buyable names too (it is re-imported through the quick-import
   // path, which would otherwise re-introduce the raw name).
   // v368: a groceryName saved on the ingredient wins over the derived name.
   var names = ings.map(function(ing){ return recipeGroceryName(ing); });
-  if (!tag || !names.length) { if (!quiet) toast("No ingredients to add"); return null; }
+  // v538: the saved chip below is the recipe's whole shopping list, so lines
+  // skipped for the pantry on this one add still belong in it.
+  var chipNames = skipped ? (recipe.ingredients || []).filter(function(ing){ return ing && ing.name && String(ing.name).trim() && !isHeaderIng(ing) && !ing.noBuy; })
+    .map(rescueIngredientMeasure).map(function(ing){ return recipeGroceryName(ing); }) : names;
+  if (!tag || !names.length) {
+    if (!quiet) toast(skipped ? "&#x1F96B; Everything is in the pantry" : "No ingredients to add");
+    return skipped ? { added: 0, tagged: 0, pantry: skipped } : null;
+  }
   // v537 (Codex on #316): adding a recipe on purpose always shows it, even if
   // its tag is still in the device-local hidden list from an earlier round.
   var _rh = storeGet("fl4_recipeHide_grocery");
@@ -762,7 +781,7 @@ function addRecipeToGroceries(recipe, mult, quiet) {
   // Update the reusable saved-recipe chip quietly, at BASE servings, names only.
   var saved = storeGet("fl4_recipes") || [];
   var si = saved.findIndex(function(x){ return x && x.name && x.name.toLowerCase() === tag.toLowerCase(); });
-  var srec = { name: tag, lines: names, updated: Date.now() };
+  var srec = { name: tag, lines: chipNames, updated: Date.now() };
   if (si >= 0) saved[si] = srec; else saved.unshift(srec);
   storeSet("fl4_recipes", saved);
 
@@ -770,9 +789,10 @@ function addRecipeToGroceries(recipe, mult, quiet) {
   if (!quiet) {
     var msg = "&#x1F6D2; Added " + added + " to Grocery";
     if (tagged) msg += ", tagged " + tagged + " existing";
+    if (skipped) msg += ", " + skipped + " in the pantry";
     toast(msg);
   }
-  return { added: added, tagged: tagged };
+  return { added: added, tagged: tagged, pantry: skipped };
 }
 
 // Add every dinner planned in the next-7-day window to the grocery list.
@@ -798,16 +818,19 @@ function addWeekToGroceries() {
   });
   var ids = Object.keys(servingsByRecipe);
   if (!ids.length) { toast("No planned dinners to add"); return; }
-  var totAdded = 0, totTagged = 0, nRecipes = 0;
+  var totAdded = 0, totTagged = 0, totPantry = 0, nRecipes = 0;
   ids.forEach(function(k){
     var rid = Number(k);
     var r = rb.find(function(x){ return x && x.id === rid; });
     if (!r) return; // guard: never index on a failed find
-    var res = addRecipeToGroceries(r, servingsByRecipe[k] / (r.servings || 1), true);
-    if (res) { totAdded += res.added; totTagged += res.tagged; nRecipes++; }
+    // v538: "pantry" skips what the pantry has In stock (there is no review
+    // screen on this path, so the toast says how many were left off).
+    var res = addRecipeToGroceries(r, servingsByRecipe[k] / (r.servings || 1), true, "pantry");
+    if (res) { totAdded += res.added; totTagged += res.tagged; totPantry += res.pantry || 0; nRecipes++; }
   });
   var msg = "&#x1F6D2; " + nRecipes + (nRecipes === 1 ? " recipe" : " recipes") + ": " + totAdded + " added";
   if (totTagged) msg += ", " + totTagged + " already on the list";
+  if (totPantry) msg += ", " + totPantry + " in the pantry";
   toast(msg);
 }
 
@@ -1078,6 +1101,7 @@ function renderRecipes() {
   if (_recipeView === "calhelper") { renderCalHelper(); return; }
   if (_recipeView === "duplicates") { renderDupRepair(); return; }
   if (_recipeView === "grocerypick") { renderGroceryPick(); return; }
+  if (_recipeView === "pantry") { renderPantry(); return; }   // v538
   var el = document.getElementById("recipesContent");
   var rb = getRecipeBook();
   if (!rb.length) {
@@ -1142,7 +1166,10 @@ function renderRecipes() {
     "</div>";
   } else {
     selectHdr = "<div style='display:flex;flex-wrap:wrap;gap:6px;justify-content:space-between;margin-bottom:10px'>" +
+      "<span style='display:flex;gap:6px'>" +
       "<button id='rcpPlanBtn' style='padding:6px 12px;border:1.5px solid #D8C0A0;background:#fff;color:#8A5A1A;border-radius:14px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer'>&#x1F4C5; Week plan</button>" +
+      "<button id='rcpPantryBtn' style='padding:6px 12px;border:1.5px solid #D8C0A0;background:#fff;color:#8A5A1A;border-radius:14px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer'>&#x1F96B; Pantry</button>" +
+      "</span>" +
       "<button id='rcpToolsBtn' style='padding:6px 12px;border:1.5px solid #D8C0A0;background:#fff;color:#8A5A1A;border-radius:14px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer'>&#x1F9F0; Tools</button>" +
     "</div>" +
     "<div class='overlay' id='rcpToolsOverlay'>" +
@@ -1263,6 +1290,14 @@ function renderRecipes() {
     _recipeScrollPos = window.scrollY || document.documentElement.scrollTop;
     _recipeView = "plan";
     renderRecipes();
+  });
+  var _rcpPantryBtn = document.getElementById("rcpPantryBtn");
+  if (_rcpPantryBtn) _rcpPantryBtn.addEventListener("click", function(){
+    _recipeScrollPos = window.scrollY || document.documentElement.scrollTop;
+    _pantryEdit = null; _pantryRestock = null;
+    _recipeView = "pantry";
+    renderRecipes();
+    window.scrollTo(0, 0);
   });
   var _rcpToolsOverlay = document.getElementById("rcpToolsOverlay");
   var _rcpToolsBtn = document.getElementById("rcpToolsBtn");

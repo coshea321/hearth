@@ -416,6 +416,18 @@ function buildTestSeed() {
       });
     })(),
 
+    // Pantry (v538): enough to show every status and the recipe link — the
+    // porridge is fully covered (so "What can I cook?" shows), the milk is Low
+    // and the flour Out, so "Add low & out to list" has work to do.
+    pantry:[
+      ["cupboard", "Porridge oats", "in"], ["fridge", "Milk", "low"], ["cupboard", "Honey", "in"],
+      ["countertop", "Bananas", "in"], ["cupboard", "Plain flour", "out"], ["countertop", "Olive oil", "in"],
+      ["freezer", "Frozen peas", "in"], ["utility", "Dishwasher tablets", "in"]
+    ].map(function(r){
+      return { id:_tsId(), name:r[1], location:r[0], status:r[2], note:"", addedBy:"Cathal",
+               added:_tsTs(-6, 10, 0), updated:_tsTs(-6, 10, 0), statusAt:_tsTs(-6, 10, 0) };
+    }),
+
     // ── Train / Track ────────────────────────────────────
     workouts:{
       workouts:[

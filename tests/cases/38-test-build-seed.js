@@ -64,7 +64,7 @@ module.exports = {
       function collect(arr){ (arr||[]).forEach(function(x){ if (x && x.id != null) ids.push(x.id); }); }
       ['grocery','todo','travel','personal'].forEach(function(lt){ collect(seed.lists[lt].items); });
       collect(seed.recipebook); collect(seed.plants); collect(seed.watchlist); collect(seed.trips);
-      collect(seed.appliances); collect(seed.health); collect(seed.projects); collect(seed.golf); collect(seed.energy);
+      collect(seed.appliances); collect(seed.health); collect(seed.projects); collect(seed.golf); collect(seed.energy); collect(seed.pantry);
       (seed.projects || []).forEach(function(p){ collect(p.items); });   // v499: item ids share the namespace
       collect(seed.baby.medicine); collect(seed.baby.milestones);
       collect(seed.action_log); collect(seed.track_med); collect(seed.food_log);
@@ -93,7 +93,7 @@ module.exports = {
 
       // ── Through the real import path ─────────────────────────────────────
       var savedKeys = ['fl4_grocery','fl4_todo','fl4_travel','fl4_personal','fl4_recipebook','fl4_mealplan',
-                       'fl4_trips','fl4_plants','fl4_watchlist','fl4_appliances','fl4_health','fl4_projects','fl4_golf','fl4_energy','fl4_baby','fl4_workouts','fl4_action_log',
+                       'fl4_trips','fl4_plants','fl4_watchlist','fl4_appliances','fl4_health','fl4_projects','fl4_golf','fl4_energy','fl4_pantry','fl4_baby','fl4_workouts','fl4_action_log',
                        'fl4_track_med','fl4_food_log','fl4_saved_meals','fl4_recipes','fl4_travel_tags',
                        'fl4_notes_global','fl4_notes_global_work','fl4_cal_goal','fl4_profile'];
       var savedState = {};
@@ -230,6 +230,14 @@ module.exports = {
       ok('the demo puts a Projects line on Home, and the Idea project does not count',
         (function(){ var h = projHomeSummary(); return !!h && h.open === 4 && h.overdue === 1; })(),
         'got: ' + JSON.stringify(projHomeSummary()));
+      // v538: the demo pantry.
+      ok('pantry items land with every status, and the demo porridge is fully covered', (function(){
+        var p = getPantry();
+        var st = {}; p.forEach(function(x){ st[x.status] = true; });
+        var porr = getRecipeBook().filter(function(r){ return r.name === 'Demo Porridge'; })[0];
+        var c = porr && pantryRecipeCoverage(porr, p);
+        return p.length === 8 && st['in'] && st.low && st.out && c && c.have === c.total && c.total === 4;
+      })(), JSON.stringify(getPantry().map(function(x){ return [x.name, x.status]; })));
       // v500: two courses and four rounds; only the two complete 18-hole
       // rounds feed the 18-hole best/average, the part-played one does not.
       // v536: four Monday weeks land, and the newest one's figures derive.
@@ -294,7 +302,7 @@ module.exports = {
       savedKeys.forEach(function(k){
         if (savedState[k] == null) localStorage.removeItem(k); else storeSet(k, savedState[k]);
       });
-      ['fl4_notes_grocery','fl4_notes_travel','fl4_tomb_recipes','fl4_tomb_plants','fl4_tomb_watchlist','fl4_tomb_appliances','fl4_tomb_health','fl4_tomb_projects','fl4_tomb_projitems','fl4_tomb_golf','fl4_tomb_energy',
+      ['fl4_notes_grocery','fl4_notes_travel','fl4_tomb_recipes','fl4_tomb_plants','fl4_tomb_watchlist','fl4_tomb_appliances','fl4_tomb_health','fl4_tomb_projects','fl4_tomb_projitems','fl4_tomb_golf','fl4_tomb_energy','fl4_tomb_pantry',
        'fl4_tomb_trips','fl4_tomb_bookings','fl4_food_notes'].forEach(function(k){ localStorage.removeItem(k); });
       listData = savedListData;
 
