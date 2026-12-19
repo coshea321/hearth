@@ -425,7 +425,7 @@ function buildTestSeed() {
       ["freezer", "Frozen peas", "in"], ["utility", "Dishwasher tablets", "in"]
     ].map(function(r){
       return { id:_tsId(), name:r[1], location:r[0], status:r[2], note:"", addedBy:"Cathal",
-               added:_tsTs(-6, 10, 0), updated:_tsTs(-6, 10, 0) };
+               added:_tsTs(-6, 10, 0), updated:_tsTs(-6, 10, 0), statusAt:_tsTs(-6, 10, 0) };
     }),
 
     // ── Train / Track ────────────────────────────────────

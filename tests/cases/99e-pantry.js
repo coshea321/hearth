@@ -84,6 +84,19 @@ module.exports = {
       document.getElementById('pntRsApply').click();
       ok('applying marks it back in stock', getPantry().filter(function(x){ return x.id === 11; })[0].status === 'in');
 
+      // Codex on #318: an exact In-stock match must win over a Low ending match,
+      // and a note edit must not hide an offer.
+      listData.grocery = null;
+      storeSet('fl4_grocery', { items:[{ id:1, name:'Milk', catId:'other', done:true, updated:5000 }], hist:[] });
+      storeSet('fl4_pantry', [ item(20, 'Milk', 'in', { statusAt:1000 }), item(21, 'Plant milk', 'low', { statusAt:1000 }) ]);
+      ok('an exact In-stock match is not offered as the Low lookalike', pantryRestockCandidates().length === 0);
+      storeSet('fl4_pantry', [ item(22, 'Milk', 'low', { statusAt:1000, updated:9000, note:'edited later' }) ]);
+      ok('a later note edit does not hide the offer', pantryRestockCandidates().length === 1);
+      _pantryEdit = 22; renderPantry();
+      document.getElementById('pntNote').value = 'again';
+      pantrySaveEditor();
+      ok('saving an edit without a status change keeps statusAt', getPantry()[0].statusAt === 1000 && pantryRestockCandidates().length === 1);
+
       // ── Starter list, editor, escaping ───────────────────────────────────
       storeSet('fl4_pantry', []);
       var n = pantryAddStarter();

@@ -15619,8 +15619,13 @@ function pantryNormalise(r) {
   r.location = pantryLocMeta(r.location).key;
   r.status = pantryStatusMeta(r.status).key;
   r.note = typeof r.note === "string" ? r.note : "";
+  // statusAt (v538): when the status last CHANGED — set only by a status
+  // change, so editing a note or location never moves it. "" on records
+  // saved before it existed; pantryStatusAt falls back to `updated` there.
+  r.statusAt = typeof r.statusAt === "number" && isFinite(r.statusAt) ? r.statusAt : "";
   return r;
 }
+function pantryStatusAt(p) { return p && p.statusAt !== "" && p.statusAt != null ? p.statusAt : ((p && p.updated) || 0); }
 function getPantry() {
   var p = storeGet("fl4_pantry");
   if (!Array.isArray(p)) return [];
@@ -15774,14 +15779,17 @@ function pantryAddNeedsToGroceries() {
 // restock candidates the banner offers. One entry per pantry item.
 function pantryRestockCandidates() {
   var pantry = getPantry();
-  var need = pantry.filter(function(p){ return p.status !== "in"; });
-  if (!need.length) return [];
+  if (!pantry.some(function(p){ return p.status !== "in"; })) return [];
   var out = [], seen = {};
   loadListData("grocery").items.forEach(function(it){
     if (!it || !it.done || !it.name) return;
-    var p = pantryLookup(it.name, need);
-    if (!p || seen[p.id]) return;
-    if ((it.updated || 0) <= (p.updated || 0)) return;
+    // Match against the WHOLE pantry first, then keep it only if Low/Out —
+    // matching against Low/Out alone let a weaker ending match ("Plant
+    // milk") win over an exact In-stock one ("Milk"). Codex on #318.
+    var p = pantryLookup(it.name, pantry);
+    if (!p || p.status === "in" || seen[p.id]) return;
+    // statusAt, not updated: a note/location edit must not hide the offer.
+    if ((it.updated || 0) <= pantryStatusAt(p)) return;
     seen[p.id] = true;
     out.push({ pantry: p, grocery: it.name });
   });
@@ -15835,7 +15843,7 @@ function pantryAddStarter() {
   var id = pantryNextId(p), now = Date.now(), n = 0;
   PANTRY_STARTER.forEach(function(s){
     if (have[groceryNameKey(s[1])]) return;
-    p.push({ id: id++, name: s[1], location: s[0], status: "in", note: s[2] || "", addedBy: hearthUser, added: now, updated: now });
+    p.push({ id: id++, name: s[1], location: s[0], status: "in", note: s[2] || "", addedBy: hearthUser, added: now, updated: now, statusAt: now });
     n++;
   });
   savePantry(p);
@@ -15989,11 +15997,12 @@ function pantrySaveEditor() {
     note: (document.getElementById("pntNote").value || "").trim()
   };
   if (_pantryEdit === "new") {
-    rec.id = pantryNextId(list); rec.addedBy = hearthUser; rec.added = now; rec.updated = now;
+    rec.id = pantryNextId(list); rec.addedBy = hearthUser; rec.added = now; rec.updated = now; rec.statusAt = now;
     list.push(rec);
   } else {
     var cur = list.filter(function(p){ return p.id === _pantryEdit; })[0];
     if (!cur) { _pantryEdit = null; renderPantry(); return; }
+    if (cur.status !== rec.status) cur.statusAt = now;
     Object.keys(rec).forEach(function(k){ cur[k] = rec[k]; });
     cur.updated = now;
   }
@@ -16007,7 +16016,7 @@ function pantryCycleStatus(id) {
   var p = list.filter(function(x){ return x.id === id; })[0];
   if (!p) return;
   p.status = p.status === "in" ? "low" : p.status === "low" ? "out" : "in";
-  p.updated = Date.now();
+  p.updated = p.statusAt = Date.now();
   savePantry(list);
   renderPantry();
 }
@@ -16015,7 +16024,7 @@ function pantryCycleStatus(id) {
 function pantryApplyRestock() {
   if (!_pantryRestock) return;
   var pick = _pantryRestock.pick, list = getPantry(), now = Date.now(), n = 0;
-  list.forEach(function(p){ if (pick[p.id] && p.status !== "in") { p.status = "in"; p.updated = now; n++; } });
+  list.forEach(function(p){ if (pick[p.id] && p.status !== "in") { p.status = "in"; p.updated = now; p.statusAt = now; n++; } });
   _pantryRestock = null;
   if (n) savePantry(list);
   toast(n ? "&#x1F96B; " + n + " back in stock" : "Nothing changed");
@@ -28980,7 +28989,7 @@ function buildTestSeed() {
       ["freezer", "Frozen peas", "in"], ["utility", "Dishwasher tablets", "in"]
     ].map(function(r){
       return { id:_tsId(), name:r[1], location:r[0], status:r[2], note:"", addedBy:"Cathal",
-               added:_tsTs(-6, 10, 0), updated:_tsTs(-6, 10, 0) };
+               added:_tsTs(-6, 10, 0), updated:_tsTs(-6, 10, 0), statusAt:_tsTs(-6, 10, 0) };
     }),
 
     // ── Train / Track ────────────────────────────────────
