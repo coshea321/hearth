@@ -84,6 +84,21 @@ module.exports = {
       document.getElementById('pntRsApply').click();
       ok('applying marks it back in stock', getPantry().filter(function(x){ return x.id === 11; })[0].status === 'in');
 
+      // Tick → restock at once; untick → back as it was.
+      listData.grocery = null;
+      storeSet('fl4_grocery', { items:[{ id:31, name:'Butter', catId:'other', done:false, updated:1 },
+                                       { id:32, name:'Rice', catId:'other', done:false, updated:1 }], hist:[] });
+      storeSet('fl4_pantry', [ item(40, 'Butter', 'out', { statusAt:1000 }), item(41, 'Rice', 'in', { statusAt:1000 }) ]);
+      switchSection('lists'); currentList = 'grocery'; renderList();
+      toggleItem(31);
+      ok('ticking a grocery item marks its Out pantry match In stock', getPantry().filter(function(x){ return x.id === 40; })[0].status === 'in');
+      toggleItem(32);
+      ok('an already In-stock match is left untouched', getPantry().filter(function(x){ return x.id === 41; })[0].statusAt === 1000);
+      toggleItem(31);
+      var bt = getPantry().filter(function(x){ return x.id === 40; })[0];
+      ok('unticking straight after puts the old status back', bt.status === 'out' && bt.statusAt === 1000);
+      switchSection('recipes');
+
       // Codex on #318: an exact In-stock match must win over a Low ending match,
       // and a note edit must not hide an offer.
       listData.grocery = null;

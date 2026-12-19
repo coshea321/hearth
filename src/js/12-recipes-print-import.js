@@ -1749,6 +1749,8 @@ function toggleItem(id) {
     // v406: runs last so a repeating task's reschedule above (done→false on a
     // TICK, not a revive) can't be mistaken for one — _wasRevived was read first.
     if (_wasRevived && !_reviveMisclick) addToHist(items[i].name, items[i].catId);
+    // v538: a grocery tick restocks its Low/Out pantry match (untick undoes).
+    if (currentList === "grocery") pantryOnGroceryTick(items[i]);
     break; } }
   saveCurrentList(); renderList();
 }

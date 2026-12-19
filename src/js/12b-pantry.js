@@ -6,10 +6,12 @@
 //     (without saving it as a "never buy" staple — it is only in stock now);
 //   · "Add week to groceries" skips ingredients that are in stock;
 //   · Low/Out items go onto the grocery list in one tap;
-//   · grocery items ticked off since an item went Low/Out are offered back
-//     as "in stock" — ASKED FIRST, never automatic (design confirmed
-//     19/12/2026; a pop-up on every grocery tick was rejected as too noisy
-//     mid-shop, so it is a review banner on this view instead).
+//   · ticking a grocery item off marks its Low/Out pantry match In stock
+//     AT ONCE (pantryOnGroceryTick, called from toggleItem — Cathal changed
+//     this from "ask first" on 19/12/2026, before v538 merged); unticking it
+//     again in the same session puts the old status back, so a misclick is
+//     harmless. The review banner stays as the fallback for ticks that
+//     didn't come through toggleItem on this phone (an older app version).
 // Status only — In stock / Low / Out — no quantities (confirmed 19/12/2026:
 // counts go stale within a week).
 //
@@ -199,6 +201,34 @@ function pantryAddNeedsToGroceries() {
   var msg = "&#x1F6D2; Added " + (added + revived) + " to Grocery";
   if (already) msg += ", " + already + " already on the list";
   toast(msg);
+}
+
+// Tick → restock. Only a Low/Out match is touched (an In-stock one is left
+// alone), and only on the user's own tap — never from merge/render/sync.
+// The undo record is in memory on purpose: an untick right after a tick is a
+// misclick; days later it is a new decision and should not rewrite the pantry.
+var _pantryTickUndo = {};   // grocery item id -> { pid, status, statusAt, at }
+function pantryOnGroceryTick(item) {
+  if (!item || !item.name) return;
+  var list = getPantry();
+  if (!list.length) return;
+  if (item.done) {
+    var p = pantryLookup(item.name, list);
+    if (!p || p.status === "in") return;
+    _pantryTickUndo[item.id] = { pid: p.id, status: p.status, statusAt: p.statusAt, at: Date.now() };
+    p.status = "in"; p.updated = p.statusAt = _pantryTickUndo[item.id].at;
+    savePantry(list);
+    toast("&#x1F96B; " + p.name + " back in stock");
+    return;
+  }
+  var u = _pantryTickUndo[item.id];
+  delete _pantryTickUndo[item.id];
+  if (!u) return;
+  var q = list.filter(function(x){ return x.id === u.pid; })[0];
+  // Changed since (by hand or by the other phone): leave it.
+  if (!q || q.status !== "in" || q.statusAt !== u.at) return;
+  q.status = u.status; q.statusAt = u.statusAt; q.updated = Date.now();
+  savePantry(list);
 }
 
 // Grocery items ticked off AFTER their pantry item went Low/Out — the
