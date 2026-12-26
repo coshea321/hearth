@@ -1,5 +1,5 @@
 // ── Single source of truth — bump this and everything updates ──
-const VERSION = 'v538 · 19/12/2026';
+const VERSION = 'v539 · 26/12/2026';
 const CACHE   = 'hearth-' + VERSION;
 
 const ASSETS = [

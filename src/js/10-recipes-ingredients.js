@@ -739,11 +739,14 @@ function addRecipeToGroceries(recipe, mult, quiet, skip) {
       existing._recipeAdded = false;        // pre-existed: restore on clear, don't delete
       var _recRevived = false;
       if (existing.done) { _recRevived = !reviveWasMisclick(existing); existing.done = false; existing.added = Date.now(); } // revived = recently added (v325)
+      // A hand-edited amount lasts for one shop: once the item was bought, the
+      // recipe owns the field again. A mis-tapped tick keeps the edit.
+      if (_recRevived) delete existing._recipePrev.manualAmount;
       // The snapshot is taken before the first change, so an empty amount in
       // it means the recipe owns this field — a re-add refreshes it (servings
       // may have changed) and the note still leaves the amount out. Without
       // this, re-adding would see its own amount as one Cathal typed.
-      var ownsAmt = existing._recipePrev && existing._recipePrev.amount === "";
+      var ownsAmt = existing._recipePrev && existing._recipePrev.amount === "" && !existing._recipePrev.manualAmount;
       var filledAmt = false;
       if (amt && (!existing.amount || ownsAmt)) { existing.amount = amt; filledAmt = true; }
       setRecipeNote(existing, tag, amtDetail(ing, amt, sp, filledAmt));
