@@ -91,6 +91,21 @@ module.exports = {
       ok('re-add: still no duplicate item created', listData.grocery.items.length === 1,
         'got ' + listData.grocery.items.length);
 
+      function saveAmount(value) {
+        openItemSheet(it2.id);
+        document.getElementById('itemSheetAmountInput').value = value;
+        document.getElementById('itemSheetSave').click();
+      }
+      saveAmount('920 g');
+      addRecipeToGroceries(yog, 1, true);
+      ok('unchanged sheet still allows scaling', it2.amount === '460 g');
+      saveAmount('500 g');
+      addRecipeToGroceries(yog, 2, true);
+      ok('re-add keeps a hand-edited quantity', it2.amount === '500 g');
+      saveAmount('');
+      addRecipeToGroceries(yog, 2, true);
+      ok('clearing lets the recipe fill the amount again', it2.amount === '920 g');
+
       // ── the real push: matching an EXISTING typed entry ──────────
       listData.grocery = { items: [
         { id: 50, name: 'Greek Yoghurt', catId: 'other', done: false, notes: 'the big tub', updated: 100 }

@@ -1017,7 +1017,7 @@ li.rcp-done.rcp-ing{text-decoration:line-through}
   <div class="home-content">
 
     <!-- Version label (v526: moved from the bottom of Home to a discreet top-right line) -->
-    <div style="text-align:right;margin:-4px 0 2px;font-size:10px;color:#C8BEA8;font-weight:600;letter-spacing:.4px" id="appVersionLabel">v538 · 19/12/2026</div>
+    <div style="text-align:right;margin:-4px 0 2px;font-size:10px;color:#C8BEA8;font-weight:600;letter-spacing:.4px" id="appVersionLabel">v539 · 26/12/2026</div>
 
     <!-- Greeting -->
     <div class="home-greeting">
@@ -10927,7 +10927,7 @@ function addRecipeToGroceries(recipe, mult, quiet, skip) {
       // it means the recipe owns this field — a re-add refreshes it (servings
       // may have changed) and the note still leaves the amount out. Without
       // this, re-adding would see its own amount as one Cathal typed.
-      var ownsAmt = existing._recipePrev && existing._recipePrev.amount === "";
+      var ownsAmt = existing._recipePrev && existing._recipePrev.amount === "" && !existing._recipePrev.manualAmount;
       var filledAmt = false;
       if (amt && (!existing.amount || ownsAmt)) { existing.amount = amt; filledAmt = true; }
       setRecipeNote(existing, tag, amtDetail(ing, amt, sp, filledAmt));
@@ -21785,6 +21785,12 @@ window.addEventListener("DOMContentLoaded", function() {
     }
     if (currentList === "grocery") {
       var amtVal = document.getElementById("itemSheetAmountInput").value.trim();
+      // Leave the original snapshot amount intact for Clear. Saving other
+      // fields alone must not stop automatic serving adjustments.
+      if (item._recipePrev && amtVal !== (item.amount || "")) {
+        if (amtVal) item._recipePrev.manualAmount = true;
+        else delete item._recipePrev.manualAmount;
+      }
       item.amount = amtVal || null;
     }
     item.updated = Date.now(); // v326: sheet edits must win the newest-wins merge (was unstamped)

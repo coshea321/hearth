@@ -658,6 +658,12 @@ window.addEventListener("DOMContentLoaded", function() {
     }
     if (currentList === "grocery") {
       var amtVal = document.getElementById("itemSheetAmountInput").value.trim();
+      // Leave the original snapshot amount intact for Clear. Saving other
+      // fields alone must not stop automatic serving adjustments.
+      if (item._recipePrev && amtVal !== (item.amount || "")) {
+        if (amtVal) item._recipePrev.manualAmount = true;
+        else delete item._recipePrev.manualAmount;
+      }
       item.amount = amtVal || null;
     }
     item.updated = Date.now(); // v326: sheet edits must win the newest-wins merge (was unstamped)

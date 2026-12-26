@@ -743,7 +743,7 @@ function addRecipeToGroceries(recipe, mult, quiet, skip) {
       // it means the recipe owns this field — a re-add refreshes it (servings
       // may have changed) and the note still leaves the amount out. Without
       // this, re-adding would see its own amount as one Cathal typed.
-      var ownsAmt = existing._recipePrev && existing._recipePrev.amount === "";
+      var ownsAmt = existing._recipePrev && existing._recipePrev.amount === "" && !existing._recipePrev.manualAmount;
       var filledAmt = false;
       if (amt && (!existing.amount || ownsAmt)) { existing.amount = amt; filledAmt = true; }
       setRecipeNote(existing, tag, amtDetail(ing, amt, sp, filledAmt));
